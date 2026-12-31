@@ -57,7 +57,7 @@ const RULES = {
     ],
     [
       value => value.length <= MAX_ENTRIES,
-      'You can have up to 25 reward roles. Remove one first.',
+      'You can have up to 25 rewards. Remove one first.',
     ],
   ],
   rewardMode: [[value => ['keepAll', 'highestOnly'].includes(value), NOT_VALID]],
