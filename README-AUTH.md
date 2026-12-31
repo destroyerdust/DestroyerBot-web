@@ -58,7 +58,7 @@ npm run server
 
 1. **Open the application**: http://localhost:5173
 2. **Click "Login with Discord"** on the home page
-3. **Authorize the application** on Discord's OAuth page
+3. **Authorize the application** on Discord's OAuth page (first login only)
 4. **Get redirected to the dashboard** with your Discord profile information
 5. **View your profile**: Avatar, username, email, and user ID
 6. **Click "Logout"** to clear the session and return to home
@@ -68,7 +68,7 @@ npm run server
 ### Authentication Flow
 1. User clicks "Login with Discord"
 2. `/api/auth/login` sets a random `oauth_state` cookie and redirects to Discord
-3. User authorizes the application
+3. User authorizes the application (first login only)
 4. Discord redirects to `http://localhost:3000/api/auth/discord?code=...`
 5. Backend checks that `state` matches the cookie, then exchanges code for access token
 6. Backend fetches user data from Discord API
