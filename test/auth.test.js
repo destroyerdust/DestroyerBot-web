@@ -52,6 +52,8 @@ test('login sends a new random state to Discord and stores it in a protected coo
     assert.equal(url.searchParams.get('client_id'), 'client-id')
     assert.equal(url.searchParams.get('redirect_uri'), process.env.DISCORD_REDIRECT_URI)
     assert.equal(url.searchParams.get('scope'), 'identify email guilds')
+    // Discord asks returning users to approve again unless this is none
+    assert.equal(url.searchParams.get('prompt'), 'none')
 
     const state = url.searchParams.get('state')
     const [cookie] = setCookies(response)
