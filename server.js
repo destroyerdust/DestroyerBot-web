@@ -16,6 +16,8 @@ import { loadGuildSettings, saveGuildSettings } from './api/_lib/guildSettings.j
 import { checkAutorole } from './api/_lib/autorole.js';
 import { checkLeveling } from './api/_lib/leveling.js';
 import getRoles from './api/guilds/[guildId]/roles.js';
+import roleMenus from './api/guilds/[guildId]/rolemenus.js';
+import leaderboard from './api/guilds/[guildId]/leaderboard.js';
 
 // Load environment variables
 dotenv.config({ path: '.env.local' });
@@ -135,6 +137,18 @@ app.get('/api/guilds/:id/channels', async (req, res) => {
 app.get('/api/guilds/:guildId/roles', (req, res) => {
   Object.defineProperty(req, 'query', { value: req.params });
   return getRoles(req, res);
+});
+
+// Role menus share the serverless handler in the same way
+app.route('/api/guilds/:guildId/rolemenus').all((req, res) => {
+  Object.defineProperty(req, 'query', { value: req.params });
+  return roleMenus(req, res);
+});
+
+// The leaderboard also reads the page and the search text from the query
+app.route('/api/guilds/:guildId/leaderboard').all((req, res) => {
+  Object.defineProperty(req, 'query', { value: { ...req.query, ...req.params } });
+  return leaderboard(req, res);
 });
 
 // Save guild settings endpoint

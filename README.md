@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -64,7 +64,11 @@ DestroyerBot-web/
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection
 │   │   ├── discord.js             # Discord API helpers
-│   │   └── leveling.js            # Leveling checks
+│   │   ├── leveling.js            # Leveling checks
+│   │   ├── levels.js              # Level totals and XP change rules
+│   │   ├── memberLevels.js        # Reads and changes member XP
+│   │   ├── roleMenu.js            # Role menu checks and Discord posts
+│   │   └── userError.js           # Errors that are shown to the user
 │   │
 │   ├── auth/                      # Authentication endpoints
 │   │   ├── discord.js             # Discord OAuth callback handler
@@ -75,7 +79,9 @@ DestroyerBot-web/
 │   │   └── [guildId]/
 │   │       ├── index.js           # Get guild details & settings
 │   │       ├── channels.js        # Get guild channels
+│   │       ├── leaderboard.js     # List and find members, change their XP
 │   │       ├── roles.js           # Get guild roles
+│   │       ├── rolemenus.js       # List, save, post and delete role menus
 │   │       └── settings.js        # Save guild settings
 │   │
 │   └── health.js                  # Health check endpoint
@@ -96,6 +102,9 @@ DestroyerBot-web/
 │   │       ├── ChannelSelector.vue # Discord channel selector
 │   │       ├── RoleSelector.vue   # Discord role selector
 │   │       ├── RewardSelector.vue # Level and role list for leveling rewards
+│   │       ├── RoleMenus.vue      # Role menu list and editor
+│   │       ├── GuildHeader.vue    # Server name and tabs
+│   │       ├── MemberXpForm.vue   # Form to change XP or levels
 │   │       ├── SettingCard.vue    # Settings card container
 │   │       └── CommandShowcase.vue # Command display with copy
 │   │
@@ -103,6 +112,7 @@ DestroyerBot-web/
 │   │   ├── HomeView.vue           # Home page container
 │   │   ├── DashboardView.vue      # User dashboard (authenticated)
 │   │   ├── GuildSettingsView.vue  # Guild settings page
+│   │   ├── GuildLeaderboardView.vue # Leaderboard page of a guild
 │   │   ├── TermsView.vue          # Terms of service
 │   │   └── PrivacyView.vue        # Privacy policy
 │   │
@@ -115,6 +125,7 @@ DestroyerBot-web/
 │   │
 │   ├── utils/                     # Utility functions and constants
 │   │   ├── animations.js          # Centralized animation timing constants
+│   │   ├── callApi.js             # Calls the dashboard endpoints
 │   │   └── changedFields.js       # Settings that changed since the page loaded
 │   │
 │   ├── data/                      # Static data and configurations

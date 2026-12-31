@@ -104,6 +104,7 @@ const autoroleSettingsSchema = new mongoose.Schema({
  * @property {string[]} excludedRoleIds - Roles that earn no XP
  * @property {Array<{level: number, roleId: string}>} rewards - Roles given at a level, one per level
  * @property {string} rewardMode - Keep earlier reward roles ('keepAll') or only the highest ('highestOnly')
+ * @property {number} maxLevel - Highest level a manager can give. Members can pass it by earning XP
  */
 const levelingSettingsSchema = new mongoose.Schema({
   enabled: {
@@ -172,6 +173,12 @@ const levelingSettingsSchema = new mongoose.Schema({
     type: String,
     default: 'keepAll',
     enum: ['keepAll', 'highestOnly'],
+  },
+  maxLevel: {
+    type: Number,
+    default: 500,
+    min: 1,
+    max: 838,
   },
 }, { _id: false })
 

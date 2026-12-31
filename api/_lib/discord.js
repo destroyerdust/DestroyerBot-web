@@ -5,6 +5,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
 import { connectToDatabase } from './db.js';
 import GuildCache from '../../models/GuildCache.js';
 import ChannelCache from '../../models/ChannelCache.js';
@@ -58,6 +59,58 @@ export function logDiscordAPIResponse(endpoint, status, headers) {
     console.error(`❌ RATE LIMITED on ${endpoint}`);
     console.error(`   Retry after: ${headers.get('retry-after')} seconds`);
   }
+}
+
+const MAX_TRIES = 4;
+const MAX_WAIT_SECONDS = 2;
+
+/**
+ * Tries a request again when Discord asks to wait a moment. Discord allows five member lookups a
+ * second in a server, and a leaderboard page needs ten.
+ *
+ * @param {() => Promise} request - Throws an error with `retryAfter` in seconds when it must wait.
+ *   Discord only reports seconds when the address has an API version, such as /api/v10
+ * @returns {Promise} The result of the request
+ */
+export async function retryWhenLimited(request) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (attempt === MAX_TRIES || !(error.retryAfter <= MAX_WAIT_SECONDS)) throw error;
+      await wait(error.retryAfter * 1000);
+    }
+  }
+}
+
+/**
+ * Calls Discord as the bot.
+ *
+ * @param {string} method - HTTP method
+ * @param {string} path - Path after the API version, for example `/guilds/1`
+ * @param {Object} [body] - JSON body
+ * @returns {Promise<Object|null>} Discord's answer, or null when it has no content
+ * @throws {Error} When Discord refuses. `code` is Discord's own error code, and `retryAfter` is how
+ *   many seconds to wait when there were too many requests
+ */
+export async function callDiscord(method, path, body) {
+  logDiscordAPICall(path, method);
+  const response = await fetch(`https://discord.com/api/v10${path}`, {
+    method,
+    headers: {
+      Authorization: `Bot ${process.env.BOT_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: body && JSON.stringify(body),
+  });
+  logDiscordAPIResponse(path, response.status, response.headers);
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(`Discord answered ${response.status} for ${method} ${path}`);
+    throw Object.assign(error, { code: data.code, retryAfter: data.retry_after });
+  }
+  return data;
 }
 
 /**
@@ -275,4 +328,60 @@ export async function getCachedGuildChannels(guildId, botToken) {
       warning: 'An error occurred while fetching channels.'
     };
   }
+}
+
+const UNKNOWN_MEMBER = 10007;
+const UNKNOWN_USER = 10013;
+const MAX_FOUND = 25;
+
+function getAvatarUrl(guildId, { user, avatar }) {
+  const path = avatar
+    ? `guilds/${guildId}/users/${user.id}/avatars/${avatar}.png?size=64`
+    : user.avatar && `avatars/${user.id}/${user.avatar}.png?size=64`;
+  // Discord picks the default avatar from the user ID in this way
+  return `https://cdn.discordapp.com/${path || `embed/avatars/${(BigInt(user.id) >> 22n) % 6n}.png`}`;
+}
+
+const toMember = (guildId, member) => ({
+  userId: member.user.id,
+  name: member.nick ?? member.user.global_name ?? member.user.username,
+  username: member.user.username,
+  avatarUrl: getAvatarUrl(guildId, member),
+  isBot: Boolean(member.user.bot),
+  // They have not accepted the server's rules yet
+  isPending: Boolean(member.pending),
+  joinedAt: new Date(member.joined_at),
+});
+
+/**
+ * Looks up one member. Never cached, because changing XP relies on it.
+ *
+ * @param {string} guildId - Discord guild (server) ID
+ * @param {string} userId - Discord user ID
+ * @returns {Promise<{userId: string, name: string, username: string, avatarUrl: string, isBot: boolean, isPending: boolean, joinedAt: Date}|null>}
+ *   Null when they are not in the server
+ * @throws {Error} When Discord does not answer
+ */
+export async function getMember(guildId, userId) {
+  const path = `/guilds/${guildId}/members/${userId}`;
+  try {
+    return toMember(guildId, await retryWhenLimited(() => callDiscord('GET', path)));
+  } catch (error) {
+    if ([UNKNOWN_MEMBER, UNKNOWN_USER].includes(error.code)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Finds up to 25 members whose username or nickname starts with a text. Bots are left out.
+ *
+ * @param {string} guildId - Discord guild (server) ID
+ * @param {string} text
+ * @returns {Promise<Object[]>} Members as in getMember
+ * @throws {Error} When Discord does not answer
+ */
+export async function searchMembers(guildId, text) {
+  const query = new URLSearchParams({ query: text, limit: MAX_FOUND });
+  const found = await callDiscord('GET', `/guilds/${guildId}/members/search?${query}`);
+  return found.map(member => toMember(guildId, member)).filter(({ isBot }) => !isBot);
 }

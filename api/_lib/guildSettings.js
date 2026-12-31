@@ -35,6 +35,7 @@ const EDITABLE_FIELDS = [
   'leveling.excludedRoleIds',
   'leveling.rewards',
   'leveling.rewardMode',
+  'leveling.maxLevel',
 ];
 
 /**

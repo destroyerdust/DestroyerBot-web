@@ -24,6 +24,7 @@ const DEFAULTS = {
   excludedRoleIds: [],
   rewards: [],
   rewardMode: 'keepAll',
+  maxLevel: 500,
 }
 
 const toStored = (value) => BSON.deserialize(BSON.serialize({ value })).value
@@ -69,7 +70,7 @@ beforeEach(() => {
     [`Bot bot-token /guilds/${GUILD}/members/bot`]: { roles: ['10'] },
   }
   mock.method(globalThis, 'fetch', async (url, { headers }) => {
-    const key = `${headers.Authorization} ${url.replace('https://discord.com/api', '')}`
+    const key = `${headers.Authorization} ${url.replace(/^https:\/\/discord\.com\/api(\/v10)?/, '')}`
     return Response.json(discord[key] ?? {}, { status: discord[key] ? 200 : 403 })
   })
 })
@@ -121,6 +122,7 @@ test('each leveling field is saved on its own and leaves the others alone', asyn
     excludedRoleIds: ['11', '1'],
     rewards: [{ level: 5, roleId: '1' }],
     rewardMode: 'highestOnly',
+    maxLevel: 30,
   }
   for (const [field, value] of Object.entries(values)) {
     stored = { guildId: GUILD, leveling: structuredClone(DEFAULTS) }
@@ -137,6 +139,8 @@ test('values exactly at each limit are accepted', async () => {
     { xpMin: 1000, xpMax: 1000 },
     { cooldownSeconds: 0 },
     { cooldownSeconds: 3600 },
+    { maxLevel: 1 },
+    { maxLevel: 838 },
     { message: 'x' },
     { message: 'x'.repeat(2000) },
     { excludedChannelIds: ids(25), excludedRoleIds: ids(25) },
@@ -188,6 +192,7 @@ test('values outside the limits or of the wrong type are refused', async () => {
       ],
     ],
     rewardMode: ['all', '', null],
+    maxLevel: [0, 839, 1.5, '5', '', null, [5]],
   }
   for (const [field, values] of Object.entries(bad)) {
     for (const value of values) {
