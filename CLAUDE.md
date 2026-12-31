@@ -49,6 +49,8 @@ Session helpers in `api/lib/auth.js`:
 - `setAuthCookies(res, userInfo, accessToken)` - Sets all auth cookies
 - `clearAuthCookies(res)` - Clears all auth cookies
 
+All auth cookies are `Secure`. Chrome, Edge and Firefox accept them on `http://localhost`, but Safari does not. Redirects after login and logout must stay relative.
+
 Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/lib/discord.js`.
 
 #### 3. Frontend Routing
@@ -125,7 +127,8 @@ BOT_TOKEN=your_bot_token_here
 All serverless functions are in `/api`:
 
 ### Authentication
-- `GET /api/auth/discord` - Discord OAuth callback handler
+- `GET /api/auth/login` - Starts Discord OAuth with a random state
+- `GET /api/auth/discord` - Discord OAuth callback handler, rejects a state that does not match the `oauth_state` cookie
 - `GET /api/auth/logout` - Session logout endpoint
 
 ### Guild Management
@@ -185,7 +188,7 @@ All serverless functions are in `/api`:
 ### Discord OAuth Flow
 
 1. User clicks "Login with Discord" in `Hero.vue`
-2. Redirects to Discord OAuth authorization URL
+2. `/api/auth/login` sets the `oauth_state` cookie and redirects to the Discord authorization URL
 3. Discord redirects to `/api/auth/discord` with authorization code
 4. Backend exchanges code for access token, fetches user data
 5. Backend sets authentication cookies via `setAuthCookies()`

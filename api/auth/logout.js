@@ -16,40 +16,23 @@ import { clearAuthCookies } from '../lib/auth.js';
  * - Clears discord_session cookie (HTTP-only)
  * - Clears discord_user cookie
  * - Clears discord_token cookie (HTTP-only)
- * - Redirects to origin's home page
+ * - Redirects to the home page
  *
  * @async
  * @param {Object} req - Vercel serverless request object
- * @param {Object} req.headers - Request headers
- * @param {string} [req.headers.origin] - Origin header for redirect URL
- * @param {string} [req.headers.referer] - Referer header as fallback for redirect URL
  * @param {Object} res - Vercel serverless response object
  * @returns {Promise<void>} Sends 302 redirect after clearing cookies
  *
  * @example
  * // Request: GET /api/auth/logout
- * // Response: 302 Redirect to http://localhost:3000/
+ * // Response: 302 Redirect to /
  * // Cookies cleared: discord_session, discord_user, discord_token
  */
 async function handler(req, res) {
   // Clear cookies using shared utility
   clearAuthCookies(res);
 
-  // Redirect to home - use origin header, referer, or default
-  let redirectUrl = 'http://localhost:3000'; // default fallback
-
-  // Try origin header first
-  if (req.headers.origin) {
-    redirectUrl = req.headers.origin;
-  } else if (req.headers.referer) {
-    // Extract origin from referer
-    const origin = req.headers.referer.match(/^https?:\/\/[^\/]+/)?.[0];
-    if (origin) {
-      redirectUrl = origin;
-    }
-  }
-
-  res.redirect(`${redirectUrl}/`);
+  res.redirect('/');
 }
 
 export default corsMiddleware(handler);

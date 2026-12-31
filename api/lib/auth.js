@@ -4,6 +4,9 @@
  * @module api/lib/auth
  */
 
+/** Attributes of the short-lived oauth_state cookie. Clearing it only works if Path matches. */
+export const OAUTH_STATE_COOKIE_ATTRIBUTES = 'Path=/api/auth; HttpOnly; Secure; SameSite=Lax';
+
 /**
  * Retrieves the Discord OAuth access token from HTTP-only cookies.
  * This token is used for making authenticated requests to the Discord API.
@@ -56,7 +59,8 @@ export function requireAuth(req) {
  * - discord_user: Client-accessible cookie with user information for frontend
  * - discord_token: HTTP-only cookie with Discord OAuth access token
  *
- * All cookies have a 7-day expiration and use SameSite=Lax for CSRF protection.
+ * Both have a 7-day expiration and use Secure and SameSite=Lax.
+ * Also clears the oauth_state cookie, so each login state works once.
  *
  * @param {Object} res - The HTTP response object
  * @param {Object} userInfo - User information object to be stored in client-accessible cookie
@@ -73,8 +77,9 @@ export function requireAuth(req) {
  */
 export function setAuthCookies(res, userInfo, accessToken) {
   res.setHeader('Set-Cookie', [
-    `discord_user=${encodeURIComponent(JSON.stringify(userInfo))}; Path=/; SameSite=Lax; Max-Age=604800`,
-    `discord_token=${accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`
+    `discord_user=${encodeURIComponent(JSON.stringify(userInfo))}; Path=/; Secure; SameSite=Lax; Max-Age=604800`,
+    `discord_token=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`,
+    `oauth_state=; ${OAUTH_STATE_COOKIE_ATTRIBUTES}; Max-Age=0`
   ]);
 }
 
@@ -93,8 +98,8 @@ export function setAuthCookies(res, userInfo, accessToken) {
 export function clearAuthCookies(res) {
   res.setHeader('Set-Cookie', [
     // No longer issued. Still cleared for logins made before it was removed.
-    `discord_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-    `discord_user=; Path=/; SameSite=Lax; Max-Age=0`,
-    `discord_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    `discord_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+    `discord_user=; Path=/; Secure; SameSite=Lax; Max-Age=0`,
+    `discord_token=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
   ]);
 }

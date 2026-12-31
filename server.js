@@ -3,13 +3,14 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
+import login from './api/auth/login.js';
+import discordCallback from './api/auth/discord.js';
+import logout from './api/auth/logout.js';
 import {
   canManageGuild,
   getCachedGuildChannels,
   getCachedUserGuilds,
   getManageableGuild,
-  logDiscordAPICall,
-  logDiscordAPIResponse,
 } from './api/lib/discord.js';
 import GuildSettings, { pickEditableSettings } from './models/GuildSettings.js';
 
@@ -56,98 +57,10 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
-// Discord OAuth callback endpoint
-app.get('/api/auth/discord', async (req, res) => {
-  const { code, state } = req.query;
-
-  if (!code) {
-    return res.status(400).json({ error: 'No code provided' });
-  }
-
-  try {
-    // Exchange code for access token
-    logDiscordAPICall('/oauth2/token', 'POST');
-    const tokenResponse = await fetch('https://discord.com/api/oauth2/token', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        client_id: process.env.DISCORD_CLIENT_ID,
-        client_secret: process.env.DISCORD_CLIENT_SECRET,
-        grant_type: 'authorization_code',
-        code: code,
-        redirect_uri: process.env.DISCORD_REDIRECT_URI,
-        scope: 'identify email guilds',
-      }),
-    });
-    logDiscordAPIResponse('/oauth2/token', tokenResponse.status, tokenResponse.headers);
-
-    const tokenData = await tokenResponse.json();
-
-    if (!tokenResponse.ok) {
-      console.error('Token exchange failed:', tokenData);
-      return res.status(400).json({ error: 'Failed to exchange code for token' });
-    }
-
-    // Get user information
-    logDiscordAPICall('/users/@me', 'GET');
-    const userResponse = await fetch('https://discord.com/api/users/@me', {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-      },
-    });
-    logDiscordAPIResponse('/users/@me', userResponse.status, userResponse.headers);
-
-    const userData = await userResponse.json();
-
-    if (!userResponse.ok) {
-      console.error('Failed to fetch user data:', userData);
-      return res.status(400).json({ error: 'Failed to fetch user data' });
-    }
-
-    // Store user data in session/cookie
-    const userInfo = {
-      id: userData.id,
-      username: userData.username,
-      discriminator: userData.discriminator,
-      avatar: userData.avatar,
-      email: userData.email,
-    };
-
-    // Store access token for API calls (in production, encrypt this)
-    const accessToken = tokenData.access_token;
-
-    res.cookie('discord_user', encodeURIComponent(JSON.stringify(userInfo)), {
-      sameSite: 'lax',
-      maxAge: 604800000, // 7 days
-    });
-
-    res.cookie('discord_token', accessToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 604800000, // 7 days
-    });
-
-    // Redirect to dashboard - use state parameter (contains origin) or fallback to referer
-    let redirectUrl = 'http://localhost:5173'; // default
-
-    if (state && ALLOWED_ORIGINS.includes(decodeURIComponent(state))) {
-      redirectUrl = decodeURIComponent(state);
-    } else {
-      const referer = req.get('referer');
-      const origin = referer ? referer.match(/^https?:\/\/[^\/]+/)?.[0] : null;
-      if (origin && ALLOWED_ORIGINS.includes(origin)) {
-        redirectUrl = origin;
-      }
-    }
-
-    res.redirect(`${redirectUrl}/dashboard`);
-  } catch (error) {
-    console.error('Discord OAuth error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
+// Auth endpoints share the serverless handlers
+app.get('/api/auth/login', login);
+app.get('/api/auth/discord', discordCallback);
+app.get('/api/auth/logout', logout);
 
 // Individual guild endpoint
 app.get('/api/guilds/:id', async (req, res) => {
@@ -344,18 +257,6 @@ app.get('/api/guilds', async (req, res) => {
     console.error('Error fetching guilds:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
-});
-
-// Logout endpoint
-app.get('/api/auth/logout', (req, res) => {
-  // Clear cookies
-  res.clearCookie('discord_session', { path: '/' });
-  res.clearCookie('discord_user', { path: '/' });
-  res.clearCookie('discord_token', { path: '/' });
-
-  // Redirect to home - use referer or default to dev port
-  const origin = req.get('origin') || req.get('referer')?.match(/^https?:\/\/[^\/]+/)?.[0] || 'http://localhost:5173';
-  res.redirect(`${origin}/`);
 });
 
 // Health check endpoint
