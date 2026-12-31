@@ -312,6 +312,34 @@ test('roles stored earlier by a higher admin do not block a save', async () => {
   assert.deepEqual(body.menu.roles.map(({ roleId }) => roleId), ['11', '6', '2'])
 })
 
+test('an admin cannot open a menu that has a role above their own', async () => {
+  const error =
+    "This menu has a role that isn't below your own highest role, so you can't change who can use it."
+  const menu = { requiredRoleId: '11', roles: [entry('1'), entry('6')] }
+  store(menu)
+  await refused(() => save({ ...menu, requiredRoleId: null }), 400, error)
+  await refused(() => save({ ...menu, requiredRoleId: '2' }), 400, error)
+  await refused(() => post('500'), 400, error)
+  assert.deepEqual(posts, {})
+
+  assert.equal((await save({ ...menu, title: 'New' })).status, 200)
+  const withoutHighRole = { requiredRoleId: null, roles: [entry('1')] }
+  assert.equal((await save(withoutHighRole, { version: 1 })).status, 200)
+  assert.equal((await post('500')).status, 200)
+})
+
+test('deleted roles are taken out of a menu before it is posted', async () => {
+  store({ roles: [entry('999'), entry('1')] })
+  const { body } = await post('500')
+  assert.deepEqual(body.menu.roles, [entry('1')])
+  const [{ components }] = Object.values(posts)
+  assert.deepEqual(components[0].components.map(({ label }) => label), ['label 1'])
+
+  docs = []
+  store({ roles: [entry('999')] })
+  await refused(() => post('500'), 400, 'Add at least one role before posting this menu.')
+})
+
 test('a stored role that was deleted on the server is dropped', async () => {
   store({ roles: [entry('999'), entry('1')] })
   const { status, body } = await save({ roles: [entry('999'), entry('1')] })

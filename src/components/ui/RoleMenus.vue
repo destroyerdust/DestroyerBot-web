@@ -59,7 +59,7 @@
     </template>
 
     <template v-else>
-      <form class="space-y-4" @submit.prevent="save">
+      <form class="space-y-4" :inert="busy" @submit.prevent="save">
         <div class="space-y-2">
           <label for="role-menu-title" class="block text-sm text-soft">Title</label>
           <input
@@ -452,8 +452,12 @@ const loadMenus = async () => {
   }
 }
 
-/** Runs one action at a time, so a double click can't create two menus */
+/**
+ * Runs one action at a time, so a double click can't create two menus. The form can't be changed
+ * meanwhile, because the answer replaces it
+ */
 const run = async action => {
+  const focused = document.activeElement
   busy.value = true
   try {
     await action()
@@ -461,6 +465,9 @@ const run = async action => {
     showNotification(err.message, 'error', NOTIFICATION_DURATION.LONG)
   } finally {
     busy.value = false
+    // Blocking the form drops the focus
+    await nextTick()
+    if (document.activeElement === document.body) focused.focus()
   }
 }
 

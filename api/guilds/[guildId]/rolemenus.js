@@ -12,6 +12,7 @@ import { connectToDatabase } from '../../_lib/db.js';
 import {
   LIMIT_REACHED,
   RoleMenuError,
+  checkBeforePosting,
   checkMenu,
   deletePost,
   publish,
@@ -68,8 +69,9 @@ const ACTIONS = {
     return { menu: toResponse(menu), ...(warning && { warning }) };
   },
 
-  async post({ guildId, body }) {
+  async post({ token, guildId, body }) {
     const menu = await findMenu(guildId, body.id);
+    await checkBeforePosting(token, menu);
     await publish(menu, body.channelId);
     return { menu: toResponse(menu) };
   },

@@ -80,6 +80,41 @@ function canUseEmoji(emoji, emojiIds) {
   return STANDARD_EMOJI.test(emoji) || STANDARD_EMOJI.test(`${emoji}\uFE0F`);
 }
 
+async function loadGuild(token, guildId) {
+  try {
+    return await getGuildRoles(token, guildId);
+  } catch (error) {
+    console.error('Error checking the roles of a menu:', error);
+    throw new RoleMenuError('Could not check the roles with Discord. Try again later.', 502);
+  }
+}
+
+/**
+ * Refuses to open a menu to more members when it has a role that the admin can't pick. Otherwise
+ * they could open a menu that a higher admin made, and click it to get a higher role.
+ */
+function checkCanOpen(menuRoles, guildRoles) {
+  const tooHigh = guildRoles.filter(role => !role.userCanPick).map(({ id }) => id);
+  if (menuRoles.some(({ roleId }) => tooHigh.includes(roleId))) {
+    throw new RoleMenuError(
+      "This menu has a role that isn't below your own highest role, so you can't change who can use it."
+    );
+  }
+}
+
+/**
+ * Prepares a stored menu for posting: takes out deleted roles, and checks that the admin may post it.
+ *
+ * @param {string} token - Discord OAuth access token
+ * @param {Object} menu - RoleMenu document. Changed, but not saved
+ * @throws {RoleMenuError} When the admin may not post it
+ */
+export async function checkBeforePosting(token, menu) {
+  const { roles } = await loadGuild(token, menu.guildId);
+  menu.roles = menu.roles.filter(({ roleId }) => roles.some(({ id }) => id === roleId));
+  checkCanOpen(menu.roles, roles);
+}
+
 /**
  * Checks a menu before it is saved. Roles and emoji that are already stored are not checked again,
  * so a role that was deleted or that a higher admin added never blocks a save.
@@ -119,10 +154,7 @@ export async function checkMenu(token, guildId, menu, stored) {
     throw new RoleMenuError('A label can be up to 80 characters.');
   }
 
-  const guild = await getGuildRoles(token, guildId).catch(error => {
-    console.error('Error checking the roles of a menu:', error);
-    throw new RoleMenuError('Could not check the roles with Discord. Try again later.', 502);
-  });
+  const guild = await loadGuild(token, guildId);
   const findRole = id => guild.roles.find(role => role.id === id);
   const findStored = id => stored?.roles.find(({ roleId }) => roleId === id);
 
@@ -142,6 +174,7 @@ export async function checkMenu(token, guildId, menu, stored) {
   if (added.some(id => !findRole(id).userCanPick)) {
     throw new RoleMenuError('You can only pick roles below your own highest role.');
   }
+  if (stored && requiredRoleId !== stored.requiredRoleId) checkCanOpen(roles, guild.roles);
   if (
     roles.some(
       ({ roleId, emoji }) =>
