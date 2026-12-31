@@ -258,15 +258,21 @@ test('excluded roles may be above the bot and the user', async () => {
   assert.deepEqual(stored.leveling.excludedRoleIds, ['11', '4', '999'])
 })
 
-test('a reward role that is already linked can move to another level, but a new one is checked', async () => {
-  stored.leveling = { rewards: [{ level: 5, roleId: '999' }] }
-  const moved = [{ level: 10, roleId: '999' }]
-  assert.equal((await save({ rewards: moved })).status, 200)
-  assert.deepEqual(stored.leveling.rewards, moved)
-  assert.deepEqual(await refusal({ rewards: [...moved, { level: 20, roleId: '11' }] }), [
+test('rewards that did not change are not checked again, even if their role was deleted', async () => {
+  const kept = { level: 5, roleId: '999' }
+  stored.leveling = { rewards: [kept] }
+  const added = [{ level: 10, roleId: '1' }, kept]
+  assert.equal((await save({ rewards: added })).status, 200)
+  assert.deepEqual(stored.leveling.rewards, added)
+  assert.deepEqual(await refusal({ rewards: [kept, { level: 20, roleId: '11' }] }), [
     400,
     CANNOT_GIVE,
   ])
+})
+
+test('a role above the user cannot be moved to a level that is easier to reach', async () => {
+  stored.leveling = { rewards: [{ level: 50, roleId: '6' }] }
+  assert.deepEqual(await refusal({ rewards: [{ level: 1, roleId: '6' }] }), [400, TOO_HIGH])
 })
 
 test('new reward roles are refused while Discord cannot confirm them', async () => {

@@ -59,7 +59,8 @@ export async function loadGuildSettings(guildId) {
 
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
- * Autorole changes must pass checkAutorole first, and leveling changes checkLeveling. Turning restoring off deletes the saved roles.
+ * Autorole changes must pass checkAutorole first, and leveling changes checkLeveling.
+ * Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *
  * @param {string} guildId - Discord guild (server) ID

@@ -65,7 +65,7 @@ const RULES = {
 
 /**
  * Checks leveling changes before they are saved. Only fields that were sent are checked, and only
- * newly linked reward roles are checked with Discord, so stored values never block a save.
+ * new or moved rewards are checked with Discord, so stored values never block a save.
  *
  * @param {string} token - Discord OAuth access token
  * @param {string} guildId - Discord guild (server) ID
@@ -96,11 +96,13 @@ export async function checkLeveling(token, guildId, changes) {
     return refuse('Pick a channel for level-up messages.');
   }
 
-  const linked = current.rewards.map(({ roleId }) => roleId);
-  const roleIds = next.rewards.map(({ roleId }) => roleId);
+  // A role moved to another level counts as new, or a user could make a role above them easy to earn
+  const isStored = ({ level, roleId }) =>
+    current.rewards.some(reward => reward.level === level && reward.roleId === roleId);
+  const added = next.rewards.filter(reward => !isStored(reward));
   return checkAddedRoles(
     token,
     guildId,
-    roleIds.filter(id => !linked.includes(id))
+    added.map(({ roleId }) => roleId)
   );
 }
