@@ -291,7 +291,7 @@ Use helpers from `/api/_lib/discord.js` for Discord API interactions. The `BOT_T
 
 ## Tech Stack Summary
 
-`package.json` has the exact versions.
+`package.json` has the version ranges. `package-lock.json` has the exact versions.
 
 **Frontend:**
 - Vue 3 (Composition API)
