@@ -155,6 +155,22 @@ export const COMMAND_DOCUMENTATION = [
     examples: ['/welcome channel set #welcome', '/welcome message set Welcome {user} to {guild}'],
     permissions: 'Manage Server permission',
   },
+  {
+    name: 'autorole',
+    category: 'management',
+    subcategory: 'Logs and welcome',
+    description: 'Give new members and bots roles when they join',
+    parameters: [
+      { name: 'status', description: 'Show every setting and any problems' },
+      { name: 'toggle', description: 'Turn autorole on or off' },
+      { name: 'add', description: 'Add a role for members or bots, up to 5 each' },
+      { name: 'remove', description: 'Stop giving out a role' },
+      { name: 'delay', description: 'Wait up to 7 days before giving members their roles' },
+      { name: 'restore', description: 'Give returning members their old roles back' },
+    ],
+    examples: ['/autorole add @Member', '/autorole delay 10', '/autorole toggle true'],
+    permissions: 'Manage Server permission',
+  },
 
   // Management: Command access
   {

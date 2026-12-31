@@ -60,6 +60,7 @@ DestroyerBot-web/
 ├── api/                           # Vercel serverless functions
 │   ├── _lib/                      # Shared utilities (not deployed as functions)
 │   │   ├── auth.js                # Authentication helpers
+│   │   ├── autorole.js            # Guild roles and autorole checks
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection
 │   │   └── discord.js             # Discord API helpers
@@ -73,6 +74,7 @@ DestroyerBot-web/
 │   │   └── [guildId]/
 │   │       ├── index.js           # Get guild details & settings
 │   │       ├── channels.js        # Get guild channels
+│   │       ├── roles.js           # Get guild roles
 │   │       └── settings.js        # Save guild settings
 │   │
 │   └── health.js                  # Health check endpoint
@@ -91,6 +93,7 @@ DestroyerBot-web/
 │   │   └── ui/                    # Reusable UI components
 │   │       ├── ToggleSwitch.vue   # Toggle switch component
 │   │       ├── ChannelSelector.vue # Discord channel selector
+│   │       ├── RoleSelector.vue   # Discord role selector
 │   │       ├── SettingCard.vue    # Settings card container
 │   │       └── CommandShowcase.vue # Command display with copy
 │   │

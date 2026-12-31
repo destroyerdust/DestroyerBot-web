@@ -135,6 +135,7 @@ All serverless functions are in `/api`:
 - `GET /api/guilds` - List user's guilds
 - `GET /api/guilds/[guildId]` - Get guild details and settings
 - `GET /api/guilds/[guildId]/channels` - Get guild channels
+- `GET /api/guilds/[guildId]/roles` - Get guild roles, with whether the bot can give them out and the user can pick them
 - `POST /api/guilds/[guildId]/settings` - Save guild settings
 
 ### Utility
@@ -143,6 +144,7 @@ All serverless functions are in `/api`:
 ### Shared Utilities (`/api/_lib`)
 Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
+- `autorole.js` - Reads guild roles and checks autorole changes with the same rules as the bot
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
@@ -163,6 +165,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 #### UI Components (`/src/components/ui/`)
 - `ToggleSwitch.vue` - Reusable toggle switch
 - `ChannelSelector.vue` - Discord channel selector dropdown
+- `RoleSelector.vue` - Picks up to 5 Discord roles
 - `SettingCard.vue` - Settings section with title, description and controls
 - `AppHeader.vue` - Top bar for signed-in pages
 - `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
@@ -215,7 +218,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### MongoDB Schema
 
-Mongoose schemas are in `/models`: `GuildSettings.js`, `GuildCache.js` and `ChannelCache.js`. Read them before you change stored fields.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `SavedMemberRoles.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Read them before you change stored fields.
 
 ## Common Development Tasks
 

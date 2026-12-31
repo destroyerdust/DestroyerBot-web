@@ -77,6 +77,13 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
+    command: '/autorole add <role>',
+    description:
+      'Give new members or bots a role when they join. Supports rules screening, a delay and restoring old roles. Requires Manage Server permission.',
+    example: '/autorole add @Member',
+  },
+  {
+    category: 'moderation',
     command: '/setcommandrole <command> <role>',
     description:
       'Assign a role to a command for permission control. Requires Manage Server permission. Part of the role-based permission system.',
