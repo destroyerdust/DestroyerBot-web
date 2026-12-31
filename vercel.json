@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/guilds/:path*",
+      "destination": "/api/guilds"
+    },
+    {
       "source": "/((?!api|@vite|@id|src|node_modules|assets).*)",
       "destination": "/index.html"
     }
