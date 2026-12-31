@@ -151,6 +151,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
 - `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
+- `leveling.js` - Checks leveling changes with the same rules as the bot
 
 ## Frontend Structure
 
@@ -167,7 +168,8 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 #### UI Components (`/src/components/ui/`)
 - `ToggleSwitch.vue` - Reusable toggle switch
 - `ChannelSelector.vue` - Discord channel selector dropdown
-- `RoleSelector.vue` - Picks up to 5 Discord roles
+- `RoleSelector.vue` - Picks up to 5 Discord roles, or up to 25 roles or channels that earn no XP
+- `RewardSelector.vue` - Links levels to the roles they give
 - `SettingCard.vue` - Settings section with title, description and controls
 - `AppHeader.vue` - Top bar for signed-in pages
 - `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
@@ -193,6 +195,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### Utilities (`/src/utils`)
 - `animations.js` - **Centralized animation timing constants** including durations, delays, debounce timings, and notification durations. Always import timing values from this file instead of using magic numbers.
+- `changedFields.js` - Finds the settings that changed since the page loaded
 
 ### Data (`/src/data`)
 - `commands.js` - Bot command showcase data

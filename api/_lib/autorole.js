@@ -69,6 +69,35 @@ export async function getGuildRoles(token, guildId) {
 }
 
 /**
+ * Checks roles that the bot will give out, before they are saved.
+ *
+ * @param {string} token - Discord OAuth access token
+ * @param {string} guildId - Discord guild (server) ID
+ * @param {string[]} added - IDs of the newly added roles. Discord is not asked when there are none
+ * @returns {Promise<{status: number, error: string}|null>} The error response to send, or null
+ */
+export async function checkAddedRoles(token, guildId, added) {
+  if (added.length === 0) return null;
+  const refuse = error => ({ status: 400, error });
+
+  let roles;
+  try {
+    ({ roles } = await getGuildRoles(token, guildId));
+  } catch (error) {
+    console.error('Error checking new roles:', error);
+    return { status: 502, error: 'Could not check the new roles with Discord. Try again later.' };
+  }
+  const addedRoles = added.map(id => roles.find(role => role.id === id));
+  if (addedRoles.some(role => !role?.botCanGive)) {
+    return refuse("I can't give out that role. Move my role above it, or pick another.");
+  }
+  if (addedRoles.some(role => !role.userCanPick)) {
+    return refuse('You can only pick roles below your own highest role.');
+  }
+  return null;
+}
+
+/**
  * Checks autorole changes before they are saved. Only newly added roles are checked with Discord,
  * so a role that is already set never blocks saving the rest of the page.
  *
@@ -105,25 +134,8 @@ export async function checkAutorole(token, guildId, changes) {
     return refuse('Add a role before turning this on.');
   }
 
-  const added = [
+  return checkAddedRoles(token, guildId, [
     ...next.roleIds.filter(id => !current.roleIds.includes(id)),
     ...next.botRoleIds.filter(id => !current.botRoleIds.includes(id)),
-  ];
-  if (added.length === 0) return null;
-
-  let roles;
-  try {
-    ({ roles } = await getGuildRoles(token, guildId));
-  } catch (error) {
-    console.error('Error checking autorole roles:', error);
-    return { status: 502, error: 'Could not check the new roles with Discord. Try again later.' };
-  }
-  const addedRoles = added.map(id => roles.find(role => role.id === id));
-  if (addedRoles.some(role => !role?.botCanGive)) {
-    return refuse("I can't give out that role. Move my role above it, or pick another.");
-  }
-  if (addedRoles.some(role => !role.userCanPick)) {
-    return refuse('You can only pick roles below your own highest role.');
-  }
-  return null;
+  ]);
 }
