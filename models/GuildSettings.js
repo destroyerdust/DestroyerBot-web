@@ -89,11 +89,6 @@ const autoroleSettingsSchema = new mongoose.Schema({
   },
 }, { _id: false })
 
-const atMost25 = {
-  validator: list => list.length <= 25,
-  message: 'At most 25 entries are allowed',
-}
-
 /**
  * Subdocument schema for leveling settings. The bot has the same fields and limits.
  *
@@ -146,18 +141,15 @@ const levelingSettingsSchema = new mongoose.Schema({
     type: String,
     default: '{user} reached level {level}!',
     trim: true,
-    minlength: 1,
     maxlength: 2000,
   },
   excludedChannelIds: {
     type: [String],
     default: [],
-    validate: atMost25,
   },
   excludedRoleIds: {
     type: [String],
     default: [],
-    validate: atMost25,
   },
   rewards: {
     type: [
@@ -175,7 +167,6 @@ const levelingSettingsSchema = new mongoose.Schema({
       }, { _id: false }),
     ],
     default: [],
-    validate: atMost25,
   },
   rewardMode: {
     type: String,
