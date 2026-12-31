@@ -82,7 +82,7 @@ function canUseEmoji(emoji, emojiIds) {
 
 /**
  * Checks a menu before it is saved. Roles and emoji that are already stored are not checked again,
- * so a role that a higher admin added never blocks a save.
+ * so a role that was deleted or that a higher admin added never blocks a save.
  *
  * @param {string} token - Discord OAuth access token
  * @param {string} guildId - Discord guild (server) ID
@@ -129,7 +129,9 @@ export async function checkMenu(token, guildId, menu, stored) {
   const added = roles.map(({ roleId }) => roleId).filter(id => !findStored(id));
   if (
     added.some(id => id !== guildId && !findRole(id)) ||
-    (requiredRoleId !== null && !findRole(requiredRoleId))
+    (requiredRoleId !== null &&
+      requiredRoleId !== stored?.requiredRoleId &&
+      !findRole(requiredRoleId))
   ) {
     throw new RoleMenuError('That role no longer exists.');
   }

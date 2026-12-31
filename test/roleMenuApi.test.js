@@ -320,6 +320,13 @@ test('a stored role that was deleted on the server is dropped', async () => {
   assert.deepEqual(docs[0].roles, [entry('1')])
 })
 
+test('a required role that was deleted does not block other changes', async () => {
+  store({ requiredRoleId: '999' })
+  const { status, body } = await save({ title: 'New', requiredRoleId: '999' })
+  assert.equal(status, 200)
+  assert.deepEqual([body.menu.title, body.menu.requiredRoleId], ['New', '999'])
+})
+
 test('standard emoji and emoji of this server are accepted, others are refused', async () => {
   for (const emoji of ['🎮', '♟️', '♟', '👩‍💻', '🇧🇪', '👍🏽', '1️⃣', EMOJI, '<a:car:123456789012345678>']) {
     const { status, body } = await create({ roles: [entry('1', { emoji })] })
