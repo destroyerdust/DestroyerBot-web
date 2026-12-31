@@ -4,8 +4,7 @@ import mongoose from 'mongoose'
 import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import SavedMemberRoles from '../models/SavedMemberRoles.js'
-import getRoles from '../api/guilds/[guildId]/roles.js'
-import saveSettings from '../api/guilds/[guildId]/settings.js'
+import { requestGuilds } from './helpers/requestGuilds.js'
 
 const GUILD = '100'
 const role = (id, position, extra) => ({ id, name: `role ${id}`, position, permissions: '0', ...extra })
@@ -64,25 +63,11 @@ beforeEach(() => {
   })
 })
 
-async function request(handler, method, body) {
-  const result = {}
-  const res = {
-    setHeader() {},
-    status(code) {
-      result.status = code
-      return this
-    },
-    json(value) {
-      result.body = value
-      return this
-    },
-  }
-  // The user cookie can be forged, so it claims to be the owner here and must not help
-  const cookies = { discord_token: 'token', discord_user: JSON.stringify({ id: 'owner' }) }
-  await handler({ method, headers: {}, cookies, query: { guildId: GUILD }, body }, res)
-  return result
-}
-const save = (autorole, rest) => request(saveSettings, 'POST', { ...rest, autorole })
+// The user cookie can be forged, so it claims to be the owner here and must not help
+const cookies = { discord_token: 'token', discord_user: JSON.stringify({ id: 'owner' }) }
+const getRoles = () => requestGuilds('GET', `/${GUILD}/roles`, { cookies })
+const save = (autorole, rest) =>
+  requestGuilds('POST', `/${GUILD}/settings`, { cookies, body: { ...rest, autorole } })
 const refusal = async (autorole) => {
   const before = structuredClone(stored)
   const { status, body } = await save(autorole)
@@ -177,7 +162,7 @@ test('a save that leaves restoring out keeps the saved roles', async () => {
 })
 
 test('the role list says what the bot can give out and what the user can pick', async () => {
-  const { status, body } = await request(getRoles, 'GET')
+  const { status, body } = await getRoles()
   assert.equal(status, 200)
   assert.equal(body.warning, undefined)
   const summary = body.roles.map(({ id, botCanGive, userCanPick }) => [id, botCanGive, userCanPick])
@@ -202,16 +187,16 @@ test("the role list waits when a leaderboard page just used up Discord's member 
     }
     return answer(url, options)
   })
-  const { body } = await request(getRoles, 'GET')
+  const { body } = await getRoles()
   assert.equal(body.warning, undefined)
   assert.equal(body.roles.length, 10)
 })
 
 test('the role list warns when the bot has no Manage Roles permission or is not in the server', async () => {
   discord[`Bot bot-token /guilds/${GUILD}/members/bot`].roles = ['3']
-  assert.match((await request(getRoles, 'GET')).body.warning, /Manage Roles/)
+  assert.match((await getRoles()).body.warning, /Manage Roles/)
   delete discord[`Bot bot-token /guilds/${GUILD}`]
-  const { status, body } = await request(getRoles, 'GET')
+  const { status, body } = await getRoles()
   assert.deepEqual([status, body.roles], [200, []])
   assert.ok(body.warning)
 })
@@ -219,14 +204,14 @@ test('the role list warns when the bot has no Manage Roles permission or is not 
 test('the role list explains that the bot role is too low when there is nothing to give out', async () => {
   const bot = discord[`Bot bot-token /guilds/${GUILD}`].roles.find(({ id }) => id === '10')
   bot.position = 0
-  const { body } = await request(getRoles, 'GET')
+  const { body } = await getRoles()
   assert.ok(body.roles.every(({ botCanGive }) => !botCanGive))
   assert.match(body.warning, /move the bot's role above/)
 })
 
 test('the role list explains that the role of the user is too low when they cannot pick any', async () => {
   discord[`Bot bot-token /guilds/${GUILD}/members/admin`].roles = []
-  const { body } = await request(getRoles, 'GET')
+  const { body } = await getRoles()
   assert.ok(body.roles.some(({ botCanGive }) => botCanGive))
   assert.match(body.warning, /below your own highest role/)
 })
