@@ -5,9 +5,9 @@
  */
 
 import dotenv from 'dotenv';
-import { corsMiddleware } from '../lib/cors.js';
-import { setAuthCookies } from '../lib/auth.js';
-import { logDiscordAPICall, logDiscordAPIResponse } from '../lib/discord.js';
+import { corsMiddleware } from '../_lib/cors.js';
+import { setAuthCookies } from '../_lib/auth.js';
+import { logDiscordAPICall, logDiscordAPIResponse } from '../_lib/discord.js';
 
 // Load environment variables for serverless functions
 dotenv.config({ path: '.env.local' });

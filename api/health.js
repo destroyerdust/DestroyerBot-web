@@ -3,7 +3,7 @@
  * @module api/health
  */
 
-import { corsMiddleware } from './lib/cors.js';
+import { corsMiddleware } from './_lib/cors.js';
 
 /**
  * Vercel serverless function handler for health checks.

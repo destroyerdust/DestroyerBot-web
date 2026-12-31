@@ -1,7 +1,7 @@
 /**
  * Database connection utilities optimized for Vercel serverless environments.
  * Implements connection caching to prevent connection exhaustion in serverless functions.
- * @module api/lib/db
+ * @module api/_lib/db
  */
 
 import dotenv from 'dotenv';

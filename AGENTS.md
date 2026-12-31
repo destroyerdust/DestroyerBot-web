@@ -14,7 +14,7 @@ This project is architected for Vercel's serverless platform:
 
 - **Frontend**: Vue 3 SPA with Vite build system
 - **Backend**: Vercel Serverless Functions (not Express) located in `/api` directory
-- **Database**: MongoDB with connection caching optimized for serverless (see `api/lib/db.js`)
+- **Database**: MongoDB with connection caching optimized for serverless (see `api/_lib/db.js`)
 - **Authentication**: Cookie-based sessions with Discord OAuth 2.0
 
 **Critical**: The backend uses Vercel serverless functions, not traditional Express routes. Each file in `/api` exports a default handler function.
@@ -23,7 +23,7 @@ This project is architected for Vercel's serverless platform:
 
 #### 1. Serverless Connection Caching
 
-MongoDB connections are cached globally to prevent connection exhaustion in serverless environments. The pattern in `api/lib/db.js`:
+MongoDB connections are cached globally to prevent connection exhaustion in serverless environments. The pattern in `api/_lib/db.js`:
 
 ```javascript
 let cachedConnection = null;
@@ -40,18 +40,18 @@ Always use `connectToDatabase()` before database operations in serverless functi
 
 #### 2. Session Management
 
-Authentication uses two cookies (see `api/lib/auth.js`):
+Authentication uses two cookies (see `api/_lib/auth.js`):
 - `discord_user`: User information for display in the frontend. Clients can forge it, so the server must never trust it
 - `discord_token` (HttpOnly): Discord OAuth access token, the only credential the server accepts
 
-Session helpers in `api/lib/auth.js`:
+Session helpers in `api/_lib/auth.js`:
 - `requireAuth(req)` - Throws if not authenticated, returns `{ token }`
 - `setAuthCookies(res, userInfo, accessToken)` - Sets all auth cookies
 - `clearAuthCookies(res)` - Clears all auth cookies
 
 All auth cookies are `Secure`. Chrome, Edge and Firefox accept them on `http://localhost`, but Safari does not. Redirects after login and logout must stay relative.
 
-Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/lib/discord.js`.
+Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/_lib/discord.js`.
 
 #### 3. Frontend Routing
 
@@ -140,7 +140,8 @@ All serverless functions are in `/api`:
 ### Utility
 - `GET /api/health` - Health check endpoint
 
-### Shared Utilities (`/api/lib`)
+### Shared Utilities (`/api/_lib`)
+Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
@@ -270,8 +271,8 @@ Available constants:
 1. Create new file in `/api` directory (e.g., `/api/example.js`)
 2. Export default handler function:
 ```javascript
-import { connectToDatabase } from './lib/db.js';
-import { requireAuth } from './lib/auth.js';
+import { connectToDatabase } from './_lib/db.js';
+import { requireAuth } from './_lib/auth.js';
 
 export default async function handler(req, res) {
   // Authenticate if needed
@@ -293,7 +294,7 @@ export default async function handler(req, res) {
 
 ### Working with Discord API
 
-Use helpers from `/api/lib/discord.js` for Discord API interactions. The `BOT_TOKEN` environment variable is available for bot-authenticated requests.
+Use helpers from `/api/_lib/discord.js` for Discord API interactions. The `BOT_TOKEN` environment variable is available for bot-authenticated requests.
 
 ## Tech Stack Summary
 

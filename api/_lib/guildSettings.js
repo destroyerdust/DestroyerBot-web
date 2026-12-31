@@ -1,6 +1,6 @@
 /**
  * Reads and writes guild settings in the collection the bot also uses.
- * @module api/lib/guildSettings
+ * @module api/_lib/guildSettings
  */
 
 import GuildSettings from '../../models/GuildSettings.js';

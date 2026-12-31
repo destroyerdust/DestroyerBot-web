@@ -4,9 +4,9 @@
  * @module api/guilds/index
  */
 
-import { corsMiddleware } from '../lib/cors.js';
-import { requireAuth } from '../lib/auth.js';
-import { canManageGuild, getCachedUserGuilds } from '../lib/discord.js';
+import { corsMiddleware } from '../_lib/cors.js';
+import { requireAuth } from '../_lib/auth.js';
+import { canManageGuild, getCachedUserGuilds } from '../_lib/discord.js';
 
 /**
  * Vercel serverless function handler for retrieving user's manageable guilds.
