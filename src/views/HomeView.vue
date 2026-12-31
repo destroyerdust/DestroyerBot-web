@@ -1,5 +1,5 @@
 <template>
-  <main class="min-h-screen bg-gray-900 text-white">
+  <main class="min-h-screen">
     <Hero />
     <AboutBot />
     <Features />

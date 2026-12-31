@@ -136,22 +136,27 @@ All serverless functions are in `/api`:
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
+- `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
 
 ## Frontend Structure
 
 ### Components (`/src/components`)
 
 #### Home Components (`/src/components/home/`)
-- `Hero.vue` - Hero section with Discord login button
+- `Hero.vue` - Site header, headline and Discord login button
+- `ModLogPreview.vue` - Sample #mod-logs channel shown in the hero
 - `AboutBot.vue` - Bot description and features
 - `Features.vue` - Feature highlights
 - `Documentation.vue` - Complete command documentation with search and categorized commands
 - `Footer.vue` - Footer section
 
 #### UI Components (`/src/components/ui/`)
-- `ToggleSwitch.vue` - Reusable toggle switch with variants
+- `ToggleSwitch.vue` - Reusable toggle switch
 - `ChannelSelector.vue` - Discord channel selector dropdown
-- `SettingCard.vue` - Card container for settings sections
+- `SettingCard.vue` - Settings section with title, description and controls
+- `AppHeader.vue` - Top bar for signed-in pages
+- `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
+- `GuildIcon.vue` - Discord server icon with letter fallback
 - `CommandShowcase.vue` - Command display with copy functionality
 
 ### Views (`/src/views`)
@@ -178,7 +183,7 @@ All serverless functions are in `/api`:
 
 ### Discord OAuth Flow
 
-1. User clicks "Login with Discord" in `Hero.vue`
+1. User clicks "Log in with Discord" in `Hero.vue`
 2. Redirects to Discord OAuth authorization URL
 3. Discord redirects to `/api/auth/discord` with authorization code
 4. Backend exchanges code for access token, fetches user data

@@ -1,16 +1,16 @@
 /**
  * Command categories for comprehensive documentation
- * Each category includes ID, display name, and emoji icon
+ * Each category includes ID and display name
  */
 export const COMMAND_CATEGORIES = [
-  { id: 'all', name: 'All Commands', icon: '📋' },
-  { id: 'utility', name: 'Utility', icon: '🛠️' },
-  { id: 'moderation', name: 'Moderation', icon: '🛡️' },
-  { id: 'admin', name: 'Admin', icon: '👑' },
-  { id: 'games', name: 'Games', icon: '🎮' },
-  { id: 'pokemon', name: 'Pokemon', icon: '🐾' },
-  { id: 'weather', name: 'Weather', icon: '🌤️' },
-  { id: 'hardware', name: 'Hardware', icon: '⚙️' },
+  { id: 'all', name: 'All' },
+  { id: 'utility', name: 'Utility' },
+  { id: 'moderation', name: 'Moderation' },
+  { id: 'admin', name: 'Admin' },
+  { id: 'games', name: 'Games' },
+  { id: 'pokemon', name: 'Pokemon' },
+  { id: 'weather', name: 'Weather' },
+  { id: 'hardware', name: 'Hardware' },
 ]
 
 /**

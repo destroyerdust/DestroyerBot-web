@@ -30,7 +30,7 @@ const routes = [
     name: 'GuildSettings',
     component: GuildSettings,
     meta: {
-      title: 'Guild Settings - DestroyerBot',
+      title: 'Server settings - DestroyerBot',
       requiresAuth: true,
     },
   },
