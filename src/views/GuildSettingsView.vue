@@ -347,9 +347,18 @@
 
         <div class="sticky bottom-0 flex items-center gap-4 border-t border-line bg-page py-4">
           <button type="submit" class="btn btn-primary">Save settings</button>
-          <p class="text-sm text-faint">Saves every section on this page</p>
+          <p class="text-sm text-faint">Saves every section above</p>
         </div>
       </form>
+
+      <RoleMenus
+        v-if="!loading && !error"
+        :guild-id="guildId"
+        :roles="roles"
+        :channels="channels"
+        :role-warning="roleWarning"
+        :channel-warning="channelWarning"
+      />
     </main>
   </div>
 </template>
@@ -372,6 +381,7 @@ import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
+import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
 const route = useRoute()

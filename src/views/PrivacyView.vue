@@ -55,6 +55,11 @@
         ID, XP, the time they last earned XP and the time they joined the server. We do not store
         the text of their messages.
       </li>
+      <li>
+        <strong>Role menus.</strong> If a server uses menus where members pick their own roles, we
+        store each menu with the user ID of the admin who created it. We do not save who picks a
+        role in our database.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -76,6 +81,10 @@
         days after the bot leaves the server. A server manager can delete it at any time with
         <code>/xp reset</code>.
       </li>
+      <li>
+        Role menus are deleted when an admin deletes them, or 30 days after the bot leaves the
+        server.
+      </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>
         Server settings stay after the bot leaves, so they are still there if it is added again.
@@ -94,8 +103,8 @@
       <li>Discord, which runs the platform the bot works on and handles your login.</li>
       <li>Vercel, which hosts this website and its analytics.</li>
       <li>
-        Google Fonts and Discord's image servers. Your browser loads fonts, avatars and server icons
-        from them, so they can see your IP address.
+        Google Fonts and Discord's image servers. Your browser loads fonts, avatars, server icons
+        and emoji from them, so they can see your IP address.
       </li>
       <li>
         Raider.IO, Archidekt, Blizzard, TCGdex, Pirate Weather and OpenStreetMap. When you use a

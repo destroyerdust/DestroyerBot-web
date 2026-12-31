@@ -96,6 +96,13 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
+    command: '/rolemenu create <title>',
+    description:
+      'Post a message with buttons or a dropdown, so members can pick their own roles. Requires Manage Roles permission.',
+    example: '/rolemenu create Pick your games',
+  },
+  {
+    category: 'moderation',
     command: '/leveling toggle <enabled>',
     description:
       'Let members earn XP, levels and roles by chatting. Set the amounts, level-up messages, exclusions and role rewards. Requires Manage Server permission.',

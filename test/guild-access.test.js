@@ -4,11 +4,13 @@ import mongoose from 'mongoose'
 import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import ChannelCache from '../models/ChannelCache.js'
+import RoleMenu from '../models/RoleMenu.js'
 import listGuilds from '../api/guilds/index.js'
 import getGuild from '../api/guilds/[guildId]/index.js'
 import getChannels from '../api/guilds/[guildId]/channels.js'
 import getRoles from '../api/guilds/[guildId]/roles.js'
 import saveSettings from '../api/guilds/[guildId]/settings.js'
+import roleMenus from '../api/guilds/[guildId]/rolemenus.js'
 
 const MANAGE_GUILD = '32'
 const guild = (id, permissions = MANAGE_GUILD) => ({ id, name: id, permissions })
@@ -48,6 +50,7 @@ beforeEach(() => {
   fakeCollection(GuildCache)
   fakeCollection(ChannelCache)
   settingsDocs = fakeCollection(GuildSettings)
+  mock.method(RoleMenu, 'find', async () => [])
   process.env.BOT_TOKEN = 'bot-token'
   mock.method(globalThis, 'fetch', async (url, { headers }) => {
     if (headers.Authorization === 'Bot bot-token') {
@@ -122,6 +125,7 @@ test('every guild endpoint requires Manage Server or Administrator', async () =>
     ['channels', getChannels, 'GET'],
     ['roles', getRoles, 'GET'],
     ['settings', saveSettings, 'POST'],
+    ['role menus', roleMenus, 'GET'],
   ]) {
     const as = async (token, guildId = 'victim-guild') =>
       (await request(handler, { token, sessionId: token, guildId, method, body: {} })).status

@@ -31,7 +31,7 @@ function isAbove(a, b) {
  *
  * @param {string} token - Discord OAuth access token
  * @param {string} guildId - Discord guild (server) ID the user can manage
- * @returns {Promise<{roles: Array<{id: string, name: string, botCanGive: boolean, userCanPick: boolean}>, botCanManageRoles: boolean}>}
+ * @returns {Promise<{roles: Array<{id: string, name: string, botCanGive: boolean, userCanPick: boolean}>, botCanManageRoles: boolean, userId: string, emojiIds: string[]}>}
  * @throws {Error} When Discord does not answer, for example because the bot is not in the guild
  */
 export async function getGuildRoles(token, guildId) {
@@ -65,6 +65,8 @@ export async function getGuildRoles(token, guildId) {
     botCanManageRoles: botRoles.some(
       role => (BigInt(role.permissions) & MANAGE_ROLES_OR_ADMINISTRATOR) !== 0n
     ),
+    userId: user.id,
+    emojiIds: (guild.emojis ?? []).map(emoji => emoji.id),
   };
 }
 
