@@ -1,0 +1,30 @@
+/**
+ * Every request under /api/guilds. vercel.json sends the longer addresses here too.
+ * To add one, add a file to _guilds and a route below.
+ * @module api/guilds
+ */
+
+import { createGuildRouter, loginOnly } from './_guilds/router.js';
+import { listGuilds } from './_guilds/list.js';
+import { getDetails } from './_guilds/details.js';
+import { listChannels } from './_guilds/channels.js';
+import { listRoles } from './_guilds/roles.js';
+import { saveSettings } from './_guilds/settings.js';
+import { changeMenu, listMenus } from './_guilds/rolemenus.js';
+import { changeMember, listMembers } from './_guilds/leaderboard.js';
+
+export default createGuildRouter({
+  '/': { methods: { GET: listGuilds }, access: loginOnly },
+  '/:guildId': { methods: { GET: getDetails } },
+  '/:guildId/channels': { methods: { GET: listChannels } },
+  '/:guildId/roles': { methods: { GET: listRoles } },
+  '/:guildId/settings': { methods: { POST: saveSettings } },
+  '/:guildId/rolemenus': {
+    methods: { GET: listMenus, POST: changeMenu },
+    outage: 'Role menus are unavailable right now. Try again later.',
+  },
+  '/:guildId/leaderboard': {
+    methods: { GET: listMembers, POST: changeMember },
+    outage: 'Leveling is unavailable right now. Try again later.',
+  },
+});

@@ -147,7 +147,8 @@ For production, you'll need to:
 │   ├── auth/
 │   │   ├── discord.js             # Discord OAuth callback
 │   │   └── logout.js              # Logout endpoint
-│   └── guilds/                    # Guild management endpoints
+│   ├── _guilds/                   # Guild endpoints (not deployed as functions)
+│   └── guilds.js                  # The function for all guild endpoints
 ├── src/
 │   ├── components/
 │   │   ├── home/

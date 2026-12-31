@@ -63,7 +63,7 @@ export function handleCors(req, res) {
  * @returns {Function} A wrapped handler function with CORS support
  *
  * @example
- * // In a serverless function file (e.g., api/guilds/index.js)
+ * // In a serverless function file (e.g., api/health.js)
  * async function handler(req, res) {
  *   // Your handler logic
  *   return res.status(200).json({ data: 'example' });

@@ -5,23 +5,19 @@ import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import ChannelCache from '../models/ChannelCache.js'
 import RoleMenu from '../models/RoleMenu.js'
-import listGuilds from '../api/guilds/index.js'
-import getGuild from '../api/guilds/[guildId]/index.js'
-import getChannels from '../api/guilds/[guildId]/channels.js'
-import getRoles from '../api/guilds/[guildId]/roles.js'
-import saveSettings from '../api/guilds/[guildId]/settings.js'
-import roleMenus from '../api/guilds/[guildId]/rolemenus.js'
-import leaderboard from '../api/guilds/[guildId]/leaderboard.js'
+import { requestGuilds } from './helpers/requestGuilds.js'
 
 const MANAGE_GUILD = '32'
+const VICTIM_GUILD = '100'
+const ATTACKER_GUILD = '200'
 const guild = (id, permissions = MANAGE_GUILD) => ({ id, name: id, permissions })
 
 // What Discord returns for each access token. Any other token gets a 401.
 const DISCORD_GUILDS = {
-  'victim-token': [guild('victim-guild')],
-  'attacker-token': [guild('attacker-guild')],
-  'admin-token': [guild('victim-guild', '8')],
-  'member-token': [guild('victim-guild', '0')],
+  'victim-token': [guild(VICTIM_GUILD)],
+  'attacker-token': [guild(ATTACKER_GUILD)],
+  'admin-token': [guild(VICTIM_GUILD, '8')],
+  'member-token': [guild(VICTIM_GUILD, '0')],
 }
 
 // In-memory collection. Supports $gt because a forged cookie can put an operator in a filter.
@@ -64,25 +60,13 @@ beforeEach(() => {
 
 const forgedSession = (id) => Buffer.from(JSON.stringify({ id })).toString('base64')
 
-async function request(handler, { token, sessionId, guildId, method = 'GET', body }) {
+function request(method, path, { token, sessionId, body }) {
   const cookies = { discord_token: token }
   if (sessionId) cookies.discord_session = forgedSession(sessionId)
-  const result = {}
-  const res = {
-    setHeader() {},
-    status(code) {
-      result.status = code
-      return this
-    },
-    json(value) {
-      result.body = value
-      return this
-    },
-  }
-  await handler({ method, headers: {}, cookies, query: { guildId }, body }, res)
-  return result
+  return requestGuilds(method, path, { cookies, body })
 }
 
+const listGuilds = (options) => request('GET', '', options)
 const guildIds = (response) => response.body.guilds?.map(({ id }) => id)
 
 for (const [name, sessionId] of [
@@ -90,49 +74,49 @@ for (const [name, sessionId] of [
   ['a query operator', { $gt: '' }],
 ]) {
   test(`a session cookie forged with ${name} cannot reach a cached user's guilds`, async () => {
-    await request(listGuilds, { token: 'victim-token', sessionId: 'victim' })
-    const forged = { token: 'made-up', sessionId, guildId: 'victim-guild' }
+    await listGuilds({ token: 'victim-token', sessionId: 'victim' })
+    const forged = { token: 'made-up', sessionId }
 
-    assert.equal((await request(listGuilds, forged)).status, 401)
-    assert.equal((await request(getGuild, forged)).status, 401)
-    assert.equal((await request(getChannels, forged)).status, 401)
-    const save = { ...forged, method: 'POST', body: { prefix: 'X' } }
-    assert.equal((await request(saveSettings, save)).status, 401)
+    assert.equal((await listGuilds(forged)).status, 401)
+    assert.equal((await request('GET', `/${VICTIM_GUILD}`, forged)).status, 401)
+    assert.equal((await request('GET', `/${VICTIM_GUILD}/channels`, forged)).status, 401)
+    const save = { ...forged, body: { prefix: 'X' } }
+    assert.equal((await request('POST', `/${VICTIM_GUILD}/settings`, save)).status, 401)
     assert.deepEqual(settingsDocs, [])
   })
 }
 
 test("one user's token cannot replace another user's cached guilds", async () => {
-  await request(listGuilds, { token: 'attacker-token', sessionId: 'victim' })
-  const response = await request(listGuilds, { token: 'victim-token', sessionId: 'victim' })
-  assert.deepEqual(guildIds(response), ['victim-guild'])
+  await listGuilds({ token: 'attacker-token', sessionId: 'victim' })
+  const response = await listGuilds({ token: 'victim-token', sessionId: 'victim' })
+  assert.deepEqual(guildIds(response), [VICTIM_GUILD])
 })
 
 test('a valid token is enough, and a repeat request is served from cache', async () => {
   for (let i = 0; i < 2; i++) {
-    const response = await request(listGuilds, { token: 'victim-token' })
-    assert.deepEqual(guildIds(response), ['victim-guild'])
+    const response = await listGuilds({ token: 'victim-token' })
+    assert.deepEqual(guildIds(response), [VICTIM_GUILD])
   }
   assert.equal(fetch.mock.callCount(), 1)
 })
 
 test('a request without a token is rejected', async () => {
-  assert.equal((await request(listGuilds, { sessionId: 'victim' })).status, 401)
+  assert.equal((await listGuilds({ sessionId: 'victim' })).status, 401)
 })
 
 test('every guild endpoint requires Manage Server or Administrator', async () => {
-  for (const [name, handler, method, allowed = 200] of [
-    ['details', getGuild, 'GET'],
-    ['channels', getChannels, 'GET'],
-    ['roles', getRoles, 'GET'],
-    ['settings', saveSettings, 'POST'],
-    ['role menus', roleMenus, 'GET'],
+  for (const [name, method, resource, allowed = 200] of [
+    ['details', 'GET', ''],
+    ['channels', 'GET', '/channels'],
+    ['roles', 'GET', '/roles'],
+    ['settings', 'POST', '/settings'],
+    ['role menus', 'GET', '/rolemenus'],
     // 409 because leveling is off, which only managers get to see
-    ['leaderboard', leaderboard, 'GET', 409],
-    ['leaderboard changes', leaderboard, 'POST', 409],
+    ['leaderboard', 'GET', '/leaderboard', 409],
+    ['leaderboard changes', 'POST', '/leaderboard', 409],
   ]) {
-    const as = async (token, guildId = 'victim-guild') =>
-      (await request(handler, { token, sessionId: token, guildId, method, body: {} })).status
+    const as = async (token) =>
+      (await request(method, `/${VICTIM_GUILD}${resource}`, { token, sessionId: token, body: {} })).status
     assert.equal(await as('member-token'), 403, `${name} member`)
     assert.equal(await as('attacker-token'), 404, `${name} non-member`)
     assert.equal(await as('admin-token'), allowed, `${name} administrator`)
@@ -141,13 +125,11 @@ test('every guild endpoint requires Manage Server or Administrator', async () =>
 })
 
 test('saving settings writes only editable fields to the guild in the URL', async () => {
-  const response = await request(saveSettings, {
+  const response = await request('POST', `/${ATTACKER_GUILD}/settings`, {
     token: 'attacker-token',
     sessionId: 'attacker',
-    guildId: 'attacker-guild',
-    method: 'POST',
     body: { guildId: 'other-guild', $unset: { prefix: 1 }, prefix: '?', antiSpam: false },
   })
   assert.equal(response.status, 200)
-  assert.deepEqual(settingsDocs, [{ guildId: 'attacker-guild', prefix: '?', antiSpam: false }])
+  assert.deepEqual(settingsDocs, [{ guildId: ATTACKER_GUILD, prefix: '?', antiSpam: false }])
 })

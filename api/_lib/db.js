@@ -18,6 +18,30 @@ dotenv.config({ path: '.env.local' });
  */
 let cachedConnection = null;
 
+/** The connection attempt that is still running, shared by requests that arrive together. */
+let connecting = null;
+
+async function connect() {
+  try {
+    // Connect to MongoDB
+    const connection = await mongoose.connect(process.env.MONGODB_URI, {
+      // Serverless-friendly options
+      maxPoolSize: 10, // Maintain up to 10 socket connections
+      serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
+      socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
+      bufferCommands: false, // Disable mongoose buffering
+    });
+
+    cachedConnection = connection;
+    console.log('✅ Connected to MongoDB');
+
+    return connection;
+  } catch (error) {
+    console.error('❌ MongoDB connection error:', error);
+    throw error;
+  }
+}
+
 /**
  * Establishes and caches a MongoDB connection optimized for serverless environments.
  * Returns existing connection if available and still connected, otherwise creates a new one.
@@ -43,24 +67,11 @@ export async function connectToDatabase() {
     return cachedConnection;
   }
 
-  try {
-    // Connect to MongoDB
-    const connection = await mongoose.connect(process.env.MONGODB_URI, {
-      // Serverless-friendly options
-      maxPoolSize: 10, // Maintain up to 10 socket connections
-      serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
-      socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
-      bufferCommands: false, // Disable mongoose buffering
-    });
-
-    cachedConnection = connection;
-    console.log('✅ Connected to MongoDB');
-
-    return connection;
-  } catch (error) {
-    console.error('❌ MongoDB connection error:', error);
-    throw error;
-  }
+  // mongoose.connect() returns too early when another call is still connecting
+  connecting ??= connect().finally(() => {
+    connecting = null;
+  });
+  return connecting;
 }
 
 /**

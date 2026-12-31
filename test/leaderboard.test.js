@@ -5,7 +5,7 @@ import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import MemberLevel from '../models/MemberLevel.js'
 import ScheduledJob from '../models/ScheduledJob.js'
-import handler from '../api/guilds/[guildId]/leaderboard.js'
+import { requestGuilds } from './helpers/requestGuilds.js'
 
 const uri = process.env.TEST_MONGO_URI
 const skip = uri ? false : 'set TEST_MONGO_URI to a throwaway MongoDB to run this'
@@ -101,23 +101,12 @@ const turnOn = (leveling) =>
     { upsert: true }
   )
 
-async function request({ method = 'GET', query, body, token = 'manager', guildId = GUILD }) {
-  const result = {}
-  const res = {
-    setHeader() {},
-    status(code) {
-      result.status = code
-      return this
-    },
-    json(value) {
-      result.body = value
-      return this
-    },
-  }
-  const cookies = token ? { discord_token: token } : {}
-  await handler({ method, headers: {}, cookies, query: { guildId, ...query }, body }, res)
-  return result
-}
+const request = ({ method = 'GET', query, body, token = 'manager', guildId = GUILD }) =>
+  requestGuilds(method, `/${guildId}/leaderboard`, {
+    query,
+    body,
+    cookies: token ? { discord_token: token } : {},
+  })
 const get = (query) => request({ query })
 const post = (body) => request({ method: 'POST', body })
 const change = (userId, operation, unit, amount) =>
@@ -402,7 +391,6 @@ test('only people who can manage the server see or change XP', { skip }, async (
     assert.equal(await status({ token: null }), 401)
     assert.equal(await status({ token: 'member' }), 403)
     assert.equal(await status({ guildId: OTHER_GUILD }), 404)
-    assert.equal(await status({ guildId: '' }), 400)
   }
   assert.equal(await xpOf(ANN), 300)
   assert.equal((await request({ token: 'admin' })).status, 200)

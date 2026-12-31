@@ -17,7 +17,7 @@ This project is architected for Vercel's serverless platform:
 - **Database**: MongoDB with connection caching optimized for serverless (see `api/_lib/db.js`)
 - **Authentication**: Cookie-based sessions with Discord OAuth 2.0
 
-The backend uses Vercel serverless functions, not Express routes. Each file in `/api`, except those in `_lib`, exports a default handler function.
+The backend uses Vercel serverless functions, not Express routes. Each file in `/api`, except those in `_lib` and `_guilds`, exports a default handler function.
 
 ### Key Architectural Patterns
 
@@ -51,7 +51,7 @@ Session helpers in `api/_lib/auth.js`:
 
 All auth cookies are `Secure`. Chrome, Edge and Firefox accept them on `http://localhost`, but Safari does not. Redirects after login and logout must stay relative.
 
-Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/_lib/discord.js`.
+The guild router (`api/_guilds/router.js`) requires a login on every route, and Manage Server on every route that does not name another `access` rule. Handlers there need no check of their own. Any other endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/_lib/discord.js`.
 
 #### 3. Frontend Routing
 
@@ -100,7 +100,7 @@ npm run format:check   # Check formatting without changes
 npm test               # Run the API tests (no network needed)
 ```
 
-The leaderboard tests are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
+The leaderboard tests and one database test are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
 
 ### Testing Local Production Build with Serverless Functions
 
@@ -136,6 +136,7 @@ All serverless functions are in `/api`:
 - `GET /api/auth/logout` - Session logout endpoint
 
 ### Guild Management
+`api/guilds.js` serves all of these. Its table lists the routes, and the handlers are in `api/_guilds`.
 - `GET /api/guilds` - List user's guilds
 - `GET /api/guilds/[guildId]` - Get guild details and settings
 - `GET /api/guilds/[guildId]/channels` - Get guild channels
@@ -235,6 +236,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 ### Vercel Deployment Configuration
 
 `vercel.json` contains:
+- Guild routing: Rewrites everything under `/api/guilds/` to the `api/guilds.js` function
 - SPA routing: Rewrites all non-API requests to `/index.html`
 - Asset caching: Static assets cached for 1 year
 - Function timeout: 10 seconds for all API functions
@@ -273,6 +275,23 @@ Available constants:
 - `DROPDOWN_TIMING` - Dropdown open/close timing
 - `COPY_FEEDBACK_DURATION` - Duration for copy feedback messages
 - `ENTRANCE_ANIMATION` - Initial delays for staggered animations
+
+### Adding a Guild Endpoint
+
+This adds no function, so prefer it for anything under `/api/guilds`:
+
+1. Create a file in `/api/_guilds` that exports a handler. It returns the response body, or throws a `UserError`:
+```javascript
+export async function listGiveaways(req, { token, guildId, guild }) {
+  return { giveaways: [] };
+}
+```
+2. Add its route to the table in `/api/guilds.js`:
+```javascript
+'/:guildId/giveaways': { methods: { GET: listGiveaways } },
+```
+
+`createGuildRouter` in `api/_guilds/router.js` describes the other options of a route. Read the guild ID from the second argument, never from `req.query`, because callers can replace it there.
 
 ### Adding a New Serverless Function
 
