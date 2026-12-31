@@ -196,7 +196,8 @@ export function canManageGuild(guild) {
 }
 
 /**
- * Finds a guild the token's owner can manage. Every guild-specific endpoint must use this.
+ * Finds a guild the token's owner can manage. The guild router uses this for every route
+ * that has no other access rule. Any other guild-specific endpoint must use it too.
  *
  * @async
  * @param {string} token - Discord OAuth access token

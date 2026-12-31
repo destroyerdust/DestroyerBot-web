@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
-import getGuild from '../api/guilds/[guildId]/index.js'
-import saveSettings from '../api/guilds/[guildId]/settings.js'
+import { requestGuilds } from './helpers/requestGuilds.js'
 import { changedFields } from '../src/utils/changedFields.js'
 
 const { BSON } = mongoose.mongo
@@ -75,24 +74,9 @@ beforeEach(() => {
   })
 })
 
-async function request(handler, method, body) {
-  const result = {}
-  const res = {
-    setHeader() {},
-    status(code) {
-      result.status = code
-      return this
-    },
-    json(value) {
-      result.body = value
-      return this
-    },
-  }
-  const cookies = { discord_token: 'token' }
-  await handler({ method, headers: {}, cookies, query: { guildId: GUILD }, body }, res)
-  return result
-}
-const save = (leveling, rest) => request(saveSettings, 'POST', { ...rest, leveling })
+const cookies = { discord_token: 'token' }
+const saveSettings = (body) => requestGuilds('POST', `/${GUILD}/settings`, { cookies, body })
+const save = (leveling, rest) => saveSettings({ ...rest, leveling })
 const refusal = async (leveling, rest) => {
   const before = structuredClone(stored)
   const { status, body } = await save(leveling, rest)
@@ -104,7 +88,7 @@ const rewards = (count, roleId = '1') =>
   Array.from({ length: count }, (_, i) => ({ level: i + 1, roleId }))
 
 test('a server that never set up leveling gets the defaults, with leveling off', async () => {
-  const { status, body } = await request(getGuild, 'GET')
+  const { status, body } = await requestGuilds('GET', `/${GUILD}`, { cookies })
   assert.equal(status, 200)
   assert.deepEqual(body.settings.leveling, DEFAULTS)
 })
@@ -294,7 +278,7 @@ test('other sections are saved whatever is stored for leveling', async () => {
   }
   stored.leveling = structuredClone(leveling)
   const body = { prefix: '?', welcome: { message: 'Hi' } }
-  assert.equal((await request(saveSettings, 'POST', body)).status, 200)
+  assert.equal((await saveSettings(body)).status, 200)
   assert.equal((await save({}, body)).status, 200)
   assert.deepEqual(stored.leveling, leveling)
   assert.equal((await save({ cooldownSeconds: 5 }, { prefix: '!!' })).status, 200)

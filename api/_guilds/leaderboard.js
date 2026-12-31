@@ -1,17 +1,13 @@
 /**
- * Leaderboard endpoint. One file handles every action, because Vercel's Hobby plan allows 12 functions.
- * @module api/guilds/[guildId]/leaderboard
+ * @module api/_guilds/leaderboard
  */
 
-import { corsMiddleware } from '../../_lib/cors.js';
-import { requireAuth } from '../../_lib/auth.js';
-import { getManageableGuild, getMember, searchMembers } from '../../_lib/discord.js';
-import { connectToDatabase } from '../../_lib/db.js';
-import { loadGuildSettings } from '../../_lib/guildSettings.js';
-import { isId, isObject, isWholeNumber } from '../../_lib/leveling.js';
-import { MAX_LEVEL, MAX_XP, levelOf } from '../../_lib/levels.js';
-import { changeXp, getPage, getXp, resetXp } from '../../_lib/memberLevels.js';
-import { UserError } from '../../_lib/userError.js';
+import { getMember, searchMembers } from '../_lib/discord.js';
+import { loadGuildSettings } from '../_lib/guildSettings.js';
+import { isId, isObject, isWholeNumber } from '../_lib/leveling.js';
+import { MAX_LEVEL, MAX_XP, levelOf } from '../_lib/levels.js';
+import { changeXp, getPage, getXp, resetXp } from '../_lib/memberLevels.js';
+import { UserError } from '../_lib/userError.js';
 
 const MAX_SEARCH_LENGTH = 100;
 const LIMITS = { xp: MAX_XP, levels: MAX_LEVEL };
@@ -106,96 +102,50 @@ const ACTIONS = {
   },
 };
 
+async function loadLeveling(guildId) {
+  const { leveling } = await loadGuildSettings(guildId);
+  if (!leveling.enabled) throw new UserError('Leveling is turned off in this server.', 409);
+  return leveling;
+}
+
 /**
- * Lists the members of a guild by XP, and changes their XP and levels.
- *
- * HTTP Methods: GET and POST
- * Authentication: Required (discord_token cookie), with Manage Server or Administrator in the guild
+ * GET /api/guilds/:guildId/leaderboard lists or finds members with their XP.
  * Environment Variables: BOT_TOKEN
  *
- * GET response:
  * - ?page=2 returns { page, pages, members }, ten per page. A page past the end is the last one
  * - ?search=ann returns { members }, up to 25 whose username or nickname starts with the text
  *
  * A member is { userId, name, username, avatarUrl, xp, level, position }. Search results have no
  * position. The name, username and avatarUrl are null when Discord does not return the member.
  *
- * POST body, by action. Both return { xp, level, warning? }. `warning` is set when the XP is saved
+ * Error Responses: 400 a value that is not allowed, 409 leveling is off, 502 Discord did not answer
+ */
+export async function listMembers(req, { guildId }) {
+  await loadLeveling(guildId);
+  const { page, search: text } = req.query;
+  return text === undefined ? listPage(guildId, page) : search(guildId, text);
+}
+
+/**
+ * POST /api/guilds/:guildId/leaderboard changes the XP of one member.
+ * Environment Variables: BOT_TOKEN
+ *
+ * Body, by action. Both return { xp, level, warning? }. `warning` is set when the XP is saved
  * but the bot could not be asked to update the reward roles
  * - { action: 'change', userId, change: { operation, unit, amount } }. The operation is 'add',
  *   'remove' or 'set', and the unit is 'xp' or 'levels'
  * - { action: 'reset', userId } deletes the member's XP
  *
  * Error Responses: 400 a value that is not allowed, a bot or someone who is not in the guild,
- * 401 not authenticated, 403 no permission, 404 guild not found, 405 other methods,
- * 409 leveling is off, 502 Discord did not answer, 503 MongoDB is unavailable
- *
- * @async
- * @param {Object} req - Vercel serverless request object
- * @param {Object} res - Vercel serverless response object
- * @returns {Promise<void>} Sends the JSON response
+ * 409 leveling is off, 502 Discord did not answer
  */
-async function handler(req, res) {
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+export async function changeMember(req, { guildId }) {
+  const { maxLevel } = await loadLeveling(guildId);
+  const body = req.body ?? {};
+
+  if (typeof body.action !== 'string' || !Object.hasOwn(ACTIONS, body.action)) {
+    throw new UserError('Unknown action');
   }
 
-  const { guildId, page, search: text } = req.query;
-
-  if (!guildId) {
-    return res.status(400).json({ error: 'Guild ID is required' });
-  }
-
-  try {
-    const { token } = requireAuth(req);
-
-    // Goes first, because getManageableGuild hides that the database is down
-    await connectToDatabase();
-
-    const { guild, status, error } = await getManageableGuild(token, guildId);
-
-    if (!guild) {
-      return res.status(status).json({ error });
-    }
-
-    const { leveling } = await loadGuildSettings(guildId);
-
-    if (!leveling.enabled) {
-      throw new UserError('Leveling is turned off in this server.', 409);
-    }
-
-    if (req.method === 'GET') {
-      const result = text === undefined ? listPage(guildId, page) : search(guildId, text);
-      return res.status(200).json(await result);
-    }
-
-    const body = req.body ?? {};
-
-    if (typeof body.action !== 'string' || !Object.hasOwn(ACTIONS, body.action)) {
-      throw new UserError('Unknown action');
-    }
-
-    const { maxLevel } = leveling;
-    return res.status(200).json(await ACTIONS[body.action]({ guildId, body, maxLevel }));
-  } catch (error) {
-    if (error.message === 'Not authenticated') {
-      return res.status(401).json({ error: 'Not authenticated' });
-    }
-    if (error instanceof UserError) {
-      return res.status(error.status).json({ error: error.message });
-    }
-
-    console.error('Error handling the leaderboard:', error);
-
-    // The driver's errors, and Mongoose's own when it can't connect
-    if (/^Mongo/.test(error.name)) {
-      return res
-        .status(503)
-        .json({ error: 'Leveling is unavailable right now. Try again later.' });
-    }
-
-    return res.status(500).json({ error: 'Internal server error' });
-  }
+  return ACTIONS[body.action]({ guildId, body, maxLevel });
 }
-
-export default corsMiddleware(handler);

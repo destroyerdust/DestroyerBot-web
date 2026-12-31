@@ -74,16 +74,17 @@ DestroyerBot-web/
 │   │   ├── discord.js             # Discord OAuth callback handler
 │   │   └── logout.js              # Logout endpoint
 │   │
-│   ├── guilds/                    # Guild management endpoints
-│   │   ├── index.js               # List user guilds
-│   │   └── [guildId]/
-│   │       ├── index.js           # Get guild details & settings
-│   │       ├── channels.js        # Get guild channels
-│   │       ├── leaderboard.js     # List and find members, change their XP
-│   │       ├── roles.js           # Get guild roles
-│   │       ├── rolemenus.js       # List, save, post and delete role menus
-│   │       └── settings.js        # Save guild settings
+│   ├── _guilds/                   # Guild endpoints (not deployed as functions)
+│   │   ├── router.js              # Checks access and passes requests on
+│   │   ├── list.js                # List user guilds
+│   │   ├── details.js             # Get guild details & settings
+│   │   ├── channels.js            # Get guild channels
+│   │   ├── leaderboard.js         # List and find members, change their XP
+│   │   ├── roles.js               # Get guild roles
+│   │   ├── rolemenus.js           # List, save, post and delete role menus
+│   │   └── settings.js            # Save guild settings
 │   │
+│   ├── guilds.js                  # The function for all guild endpoints
 │   └── health.js                  # Health check endpoint
 │
 ├── src/                           # Frontend Vue.js application

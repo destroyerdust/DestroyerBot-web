@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import GuildCache from '../models/GuildCache.js'
 import RoleMenu from '../models/RoleMenu.js'
-import handler from '../api/guilds/[guildId]/rolemenus.js'
+import { requestGuilds } from './helpers/requestGuilds.js'
 
 const GUILD = '100'
 const OTHER_GUILD = '200'
@@ -136,22 +136,8 @@ beforeEach(() => {
   })
 })
 
-async function request(method, body, { cookies = { discord_token: 'token' }, guildId = GUILD } = {}) {
-  const result = {}
-  const res = {
-    setHeader() {},
-    status(code) {
-      result.status = code
-      return this
-    },
-    json(value) {
-      result.body = JSON.parse(JSON.stringify(value))
-      return this
-    },
-  }
-  await handler({ method, headers: {}, cookies, query: { guildId }, body }, res)
-  return result
-}
+const request = (method, body, { cookies = { discord_token: 'token' }, guildId = GUILD } = {}) =>
+  requestGuilds(method, `/${guildId}/rolemenus`, { cookies, body })
 const send = (body) => request('POST', body)
 const create = (menu) => send({ action: 'create', menu: { ...FIELDS, ...menu } })
 const save = (menu, extra) =>
