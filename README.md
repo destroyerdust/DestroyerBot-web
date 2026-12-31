@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -60,9 +60,11 @@ DestroyerBot-web/
 ├── api/                           # Vercel serverless functions
 │   ├── _lib/                      # Shared utilities (not deployed as functions)
 │   │   ├── auth.js                # Authentication helpers
+│   │   ├── autorole.js            # Guild roles and autorole checks
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection
-│   │   └── discord.js             # Discord API helpers
+│   │   ├── discord.js             # Discord API helpers
+│   │   └── leveling.js            # Leveling checks
 │   │
 │   ├── auth/                      # Authentication endpoints
 │   │   ├── discord.js             # Discord OAuth callback handler
@@ -73,6 +75,7 @@ DestroyerBot-web/
 │   │   └── [guildId]/
 │   │       ├── index.js           # Get guild details & settings
 │   │       ├── channels.js        # Get guild channels
+│   │       ├── roles.js           # Get guild roles
 │   │       └── settings.js        # Save guild settings
 │   │
 │   └── health.js                  # Health check endpoint
@@ -91,6 +94,8 @@ DestroyerBot-web/
 │   │   └── ui/                    # Reusable UI components
 │   │       ├── ToggleSwitch.vue   # Toggle switch component
 │   │       ├── ChannelSelector.vue # Discord channel selector
+│   │       ├── RoleSelector.vue   # Discord role selector
+│   │       ├── RewardSelector.vue # Level and role list for leveling rewards
 │   │       ├── SettingCard.vue    # Settings card container
 │   │       └── CommandShowcase.vue # Command display with copy
 │   │
@@ -109,7 +114,8 @@ DestroyerBot-web/
 │   │   └── useScrollReveal.js     # Scroll reveal effects
 │   │
 │   ├── utils/                     # Utility functions and constants
-│   │   └── animations.js          # Centralized animation timing constants
+│   │   ├── animations.js          # Centralized animation timing constants
+│   │   └── changedFields.js       # Settings that changed since the page loaded
 │   │
 │   ├── data/                      # Static data and configurations
 │   │   ├── commands.js            # Bot command showcase data

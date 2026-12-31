@@ -42,6 +42,18 @@ export const COMMAND_LIST = [
     example: '/weather New York',
   },
   {
+    category: 'utility',
+    command: '/rank [user]',
+    description: 'See your level, XP and position in the server, or those of another member.',
+    example: '/rank @username',
+  },
+  {
+    category: 'utility',
+    command: '/leaderboard [page]',
+    description: 'See the members with the most XP, ten per page.',
+    example: '/leaderboard',
+  },
+  {
     category: 'gaming',
     command: '/rio character <name> realm <realm>',
     description:
@@ -74,6 +86,27 @@ export const COMMAND_LIST = [
     description:
       'Select a member and kick them from the server. This is a demo command for moderation purposes.',
     example: '/kick @username',
+  },
+  {
+    category: 'moderation',
+    command: '/autorole add <role>',
+    description:
+      'Give new members or bots a role when they join. Supports rules screening, a delay and restoring old roles. Requires Manage Server permission.',
+    example: '/autorole add @Member',
+  },
+  {
+    category: 'moderation',
+    command: '/leveling toggle <enabled>',
+    description:
+      'Let members earn XP, levels and roles by chatting. Set the amounts, level-up messages, exclusions and role rewards. Requires Manage Server permission.',
+    example: '/leveling toggle true',
+  },
+  {
+    category: 'moderation',
+    command: '/xp add <user> <amount>',
+    description:
+      "Add, remove or set a member's XP, or reset one member or the whole server. Requires Manage Server permission.",
+    example: '/xp add @username 500',
   },
   {
     category: 'moderation',

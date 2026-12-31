@@ -155,6 +155,78 @@ export const COMMAND_DOCUMENTATION = [
     examples: ['/welcome channel set #welcome', '/welcome message set Welcome {user} to {guild}'],
     permissions: 'Manage Server permission',
   },
+  {
+    name: 'autorole',
+    category: 'management',
+    subcategory: 'Logs and welcome',
+    description: 'Give new members and bots roles when they join',
+    parameters: [
+      { name: 'status', description: 'Show every setting and any problems' },
+      { name: 'toggle', description: 'Turn autorole on or off' },
+      { name: 'add', description: 'Add a role for members or bots, up to 5 each' },
+      { name: 'remove', description: 'Stop giving out a role' },
+      { name: 'delay', description: 'Wait up to 7 days before giving members their roles' },
+      { name: 'restore', description: 'Give returning members their old roles back' },
+    ],
+    examples: ['/autorole add @Member', '/autorole delay 10', '/autorole toggle true'],
+    permissions: 'Manage Server permission',
+  },
+
+  {
+    name: 'rank',
+    category: 'management',
+    subcategory: 'Leveling',
+    description: 'Show the level, XP and server position of a member',
+    parameters: [
+      { name: 'user', description: 'Member to look up (default yourself)', required: false },
+    ],
+    examples: ['/rank', '/rank @username'],
+  },
+  {
+    name: 'leaderboard',
+    category: 'management',
+    subcategory: 'Leveling',
+    description: 'List the members with the most XP, ten per page',
+    parameters: [{ name: 'page', description: 'Page to show (default 1)', required: false }],
+    examples: ['/leaderboard', '/leaderboard 2'],
+  },
+  {
+    name: 'leveling',
+    category: 'management',
+    subcategory: 'Leveling',
+    description: 'Let members earn XP, levels and roles by chatting',
+    parameters: [
+      { name: 'status', description: 'Show every setting and any problems' },
+      { name: 'toggle', description: 'Turn leveling on or off' },
+      { name: 'xp', description: 'Set the XP per message, 1 to 1000, and the cooldown in seconds' },
+      { name: 'announce', description: 'Choose where level-up messages go, or turn them off' },
+      {
+        name: 'message',
+        description: 'Set the level-up text. Fills in {user}, {username}, {guild} and {level}',
+      },
+      { name: 'exclude-channel', description: 'Add or remove a channel that earns no XP' },
+      { name: 'exclude-role', description: 'Add or remove a role that earns no XP' },
+      { name: 'reward-set', description: 'Give a role at a level, up to 25 rewards' },
+      { name: 'reward-remove', description: 'Stop giving a role at a level' },
+      { name: 'reward-mode', description: 'Keep earlier reward roles, or only the highest' },
+    ],
+    examples: ['/leveling toggle true', '/leveling xp 15 25 60', '/leveling reward-set 5 @Regular'],
+    permissions: 'Manage Server permission',
+  },
+  {
+    name: 'xp',
+    category: 'management',
+    subcategory: 'Leveling',
+    description: "Change or delete members' XP",
+    parameters: [
+      { name: 'add', description: 'Give a member XP' },
+      { name: 'remove', description: 'Take XP from a member' },
+      { name: 'set', description: "Set a member's XP to an exact amount" },
+      { name: 'reset', description: 'Delete the XP of one member, or of the whole server' },
+    ],
+    examples: ['/xp add @username 500', '/xp reset @username'],
+    permissions: 'Manage Server permission',
+  },
 
   // Management: Command access
   {

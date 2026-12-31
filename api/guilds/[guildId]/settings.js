@@ -9,6 +9,8 @@ import { requireAuth } from '../../_lib/auth.js';
 import { getManageableGuild } from '../../_lib/discord.js';
 import { connectToDatabase } from '../../_lib/db.js';
 import { saveGuildSettings } from '../../_lib/guildSettings.js';
+import { checkAutorole } from '../../_lib/autorole.js';
+import { checkLeveling } from '../../_lib/leveling.js';
 
 /**
  * Vercel serverless function handler for updating guild bot settings.
@@ -33,6 +35,16 @@ import { saveGuildSettings } from '../../_lib/guildSettings.js';
  *   - channelId: string|null
  *   - messageCreate: boolean
  *   - messageDelete: boolean
+ * - leveling: object, only the fields that changed
+ *   - enabled: boolean
+ *   - xpMin, xpMax: number - 1 to 1000, xpMin at most xpMax
+ *   - cooldownSeconds: number - 0 to 3600
+ *   - announceMode: 'current'|'fixed'|'off'
+ *   - announceChannelId: string|null - Required when announceMode is 'fixed'
+ *   - message: string - Up to 2000 characters
+ *   - excludedChannelIds, excludedRoleIds: string[] - Up to 25 each
+ *   - rewards: { level: number, roleId: string }[] - Up to 25, one per level, levels 1 to 500
+ *   - rewardMode: 'keepAll'|'highestOnly'
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -56,6 +68,7 @@ import { saveGuildSettings } from '../../_lib/guildSettings.js';
  *     prefix: string,
  *     welcome: { enabled, channelId, message },
  *     logs: { enabled, channelId, messageCreate, messageDelete },
+ *     leveling: { every field listed above },
  *     filterProfanity: boolean,
  *     antiSpam: boolean,
  *     linkFilter: boolean,
@@ -67,12 +80,13 @@ import { saveGuildSettings } from '../../_lib/guildSettings.js';
  * }
  *
  * Error Responses:
- * - 400: Guild ID is required
+ * - 400: Guild ID is required, or an autorole or leveling setting is not allowed
  * - 401: Not authenticated
  * - 403: Insufficient permissions (user lacks MANAGE_GUILD)
  * - 404: Guild not found or user has no access
  * - 405: Method not allowed (non-POST request)
  * - 500: Internal server error or database failure
+ * - 502: Discord could not confirm newly added autorole or reward roles
  *
  * @async
  * @param {Object} req - Vercel serverless request object
@@ -133,6 +147,14 @@ async function handler(req, res) {
 
     // Connect to database and save settings
     await connectToDatabase();
+
+    const problem =
+      (await checkAutorole(token, guildId, req.body?.autorole)) ??
+      (await checkLeveling(token, guildId, req.body?.leveling));
+
+    if (problem) {
+      return res.status(problem.status).json({ error: problem.error });
+    }
 
     const settings = await saveGuildSettings(guildId, req.body);
 

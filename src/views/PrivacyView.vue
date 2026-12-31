@@ -50,6 +50,11 @@
         new member's user ID until the role is given. If it turns on role restore, we store the user
         ID and roles of members who leave.
       </li>
+      <li>
+        <strong>Leveling.</strong> If a server turns on leveling, we store each active member's user
+        ID, XP, the time they last earned XP and the time they joined the server. We do not store
+        the text of their messages.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -65,6 +70,11 @@
       <li>
         Saved roles are deleted when the member gets them back, when the bot leaves the server, or
         after 90 days.
+      </li>
+      <li>
+        XP is kept when a member leaves a server, so it is there if they return. It is deleted 30
+        days after the bot leaves the server. A server manager can delete it at any time with
+        <code>/xp reset</code>.
       </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>

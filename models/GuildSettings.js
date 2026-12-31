@@ -55,6 +55,127 @@ const welcomeSettingsSchema = new mongoose.Schema({
 })
 
 /**
+ * Subdocument schema for autorole settings. The bot has the same fields and limits.
+ *
+ * @typedef {Object} AutoroleSettings
+ * @property {boolean} enabled - Whether new members and bots get roles
+ * @property {string[]} roleIds - Roles for new members
+ * @property {string[]} botRoleIds - Roles for new bots
+ * @property {number} delayMinutes - Minutes to wait before members get their roles
+ * @property {boolean} restoreEnabled - Whether returning members get their old roles back
+ */
+const autoroleSettingsSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false,
+  },
+  roleIds: {
+    type: [String],
+    default: [],
+  },
+  botRoleIds: {
+    type: [String],
+    default: [],
+  },
+  delayMinutes: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 10080,
+  },
+  restoreEnabled: {
+    type: Boolean,
+    default: false,
+  },
+}, { _id: false })
+
+/**
+ * Subdocument schema for leveling settings. The bot has the same fields and limits.
+ *
+ * @typedef {Object} LevelingSettings
+ * @property {boolean} enabled - Whether members earn XP by chatting
+ * @property {number} xpMin - Least XP a message gives
+ * @property {number} xpMax - Most XP a message gives
+ * @property {number} cooldownSeconds - Seconds before a member can earn XP again
+ * @property {string} announceMode - Post level-ups where the member chats ('current'), in one channel ('fixed') or not at all ('off')
+ * @property {string|null} announceChannelId - Channel for the 'fixed' mode
+ * @property {string} message - Level-up text (supports {user}, {username}, {guild} and {level})
+ * @property {string[]} excludedChannelIds - Channels that earn no XP
+ * @property {string[]} excludedRoleIds - Roles that earn no XP
+ * @property {Array<{level: number, roleId: string}>} rewards - Roles given at a level, one per level
+ * @property {string} rewardMode - Keep earlier reward roles ('keepAll') or only the highest ('highestOnly')
+ */
+const levelingSettingsSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false,
+  },
+  xpMin: {
+    type: Number,
+    default: 15,
+    min: 1,
+    max: 1000,
+  },
+  xpMax: {
+    type: Number,
+    default: 25,
+    min: 1,
+    max: 1000,
+  },
+  cooldownSeconds: {
+    type: Number,
+    default: 60,
+    min: 0,
+    max: 3600,
+  },
+  announceMode: {
+    type: String,
+    default: 'current',
+    enum: ['current', 'fixed', 'off'],
+  },
+  announceChannelId: {
+    type: String,
+    default: null,
+  },
+  message: {
+    type: String,
+    default: '{user} reached level {level}!',
+    trim: true,
+    maxlength: 2000,
+  },
+  excludedChannelIds: {
+    type: [String],
+    default: [],
+  },
+  excludedRoleIds: {
+    type: [String],
+    default: [],
+  },
+  rewards: {
+    type: [
+      new mongoose.Schema({
+        level: {
+          type: Number,
+          required: true,
+          min: 1,
+          max: 500,
+        },
+        roleId: {
+          type: String,
+          required: true,
+        },
+      }, { _id: false }),
+    ],
+    default: [],
+  },
+  rewardMode: {
+    type: String,
+    default: 'keepAll',
+    enum: ['keepAll', 'highestOnly'],
+  },
+}, { _id: false })
+
+/**
  * Main schema for guild bot settings.
  * Stores all configuration options for a Discord guild's bot behavior.
  *
@@ -68,6 +189,8 @@ const welcomeSettingsSchema = new mongoose.Schema({
  * @property {boolean} logModeration - Log moderation actions (kicks, bans, etc.)
  * @property {LogSettings} logs - Logging configuration subdocument
  * @property {WelcomeSettings} welcome - Welcome message configuration subdocument
+ * @property {AutoroleSettings} autorole - Autorole configuration subdocument
+ * @property {LevelingSettings} leveling - Leveling configuration subdocument
  * @property {Date} createdAt - Document creation timestamp (auto-generated)
  * @property {Date} updatedAt - Document last update timestamp (auto-generated)
  */
@@ -104,6 +227,8 @@ const guildSettingsSchema = new mongoose.Schema({
   },
   logs: { type: logSettingsSchema, default: () => ({}) },
   welcome: { type: welcomeSettingsSchema, default: () => ({}) },
+  autorole: { type: autoroleSettingsSchema, default: () => ({}) },
+  leveling: { type: levelingSettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });
