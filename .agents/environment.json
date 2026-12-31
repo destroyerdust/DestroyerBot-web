@@ -1,0 +1,9 @@
+{
+  "install": "npm ci --no-audit --no-fund && (command -v vercel >/dev/null 2>&1 || npm install -g vercel --no-audit --no-fund)",
+  "terminals": [
+    {
+      "name": "Vite Dev Server",
+      "command": "npm run dev"
+    }
+  ]
+}
