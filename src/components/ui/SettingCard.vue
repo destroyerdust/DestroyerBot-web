@@ -7,7 +7,7 @@
       </h2>
       <p v-if="description" class="mt-1 text-sm text-soft">{{ description }}</p>
     </div>
-    <div class="max-w-2xl space-y-4">
+    <div class="max-w-2xl min-w-0 space-y-4">
       <slot></slot>
     </div>
   </section>
