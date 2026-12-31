@@ -1,7 +1,7 @@
 /**
  * Authentication utility functions for Discord OAuth session management.
  * Handles cookie management and authentication verification.
- * @module api/lib/auth
+ * @module api/_lib/auth
  */
 
 /** Attributes of the short-lived oauth_state cookie. Clearing it only works if Path matches. */

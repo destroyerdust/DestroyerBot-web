@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import GuildSettings from '../models/GuildSettings.js'
-import { loadGuildSettings, saveGuildSettings } from '../api/lib/guildSettings.js'
+import { loadGuildSettings, saveGuildSettings } from '../api/_lib/guildSettings.js'
 
 const save = mock.method(GuildSettings, 'findOneAndUpdate', async () => new GuildSettings())
 const written = async body => {

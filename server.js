@@ -11,8 +11,8 @@ import {
   getCachedGuildChannels,
   getCachedUserGuilds,
   getManageableGuild,
-} from './api/lib/discord.js';
-import { loadGuildSettings, saveGuildSettings } from './api/lib/guildSettings.js';
+} from './api/_lib/discord.js';
+import { loadGuildSettings, saveGuildSettings } from './api/_lib/guildSettings.js';
 
 // Load environment variables
 dotenv.config({ path: '.env.local' });

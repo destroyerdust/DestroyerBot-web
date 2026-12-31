@@ -4,9 +4,9 @@
  * @module api/guilds/[guildId]/channels
  */
 
-import { corsMiddleware } from '../../lib/cors.js';
-import { requireAuth } from '../../lib/auth.js';
-import { getManageableGuild, getCachedGuildChannels } from '../../lib/discord.js';
+import { corsMiddleware } from '../../_lib/cors.js';
+import { requireAuth } from '../../_lib/auth.js';
+import { getManageableGuild, getCachedGuildChannels } from '../../_lib/discord.js';
 
 /**
  * Vercel serverless function handler for retrieving guild text channels.

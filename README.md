@@ -58,7 +58,7 @@ DestroyerBot-web/
 ├── README-AUTH.md                 # Authentication setup guide
 │
 ├── api/                           # Vercel serverless functions
-│   ├── lib/                       # Shared utilities
+│   ├── _lib/                      # Shared utilities (not deployed as functions)
 │   │   ├── auth.js                # Authentication helpers
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection

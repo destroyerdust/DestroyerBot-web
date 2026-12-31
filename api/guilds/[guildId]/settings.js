@@ -4,11 +4,11 @@
  * @module api/guilds/[guildId]/settings
  */
 
-import { corsMiddleware } from '../../lib/cors.js';
-import { requireAuth } from '../../lib/auth.js';
-import { getManageableGuild } from '../../lib/discord.js';
-import { connectToDatabase } from '../../lib/db.js';
-import { saveGuildSettings } from '../../lib/guildSettings.js';
+import { corsMiddleware } from '../../_lib/cors.js';
+import { requireAuth } from '../../_lib/auth.js';
+import { getManageableGuild } from '../../_lib/discord.js';
+import { connectToDatabase } from '../../_lib/db.js';
+import { saveGuildSettings } from '../../_lib/guildSettings.js';
 
 /**
  * Vercel serverless function handler for updating guild bot settings.

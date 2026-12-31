@@ -5,7 +5,7 @@
 
 import { randomBytes } from 'node:crypto';
 import dotenv from 'dotenv';
-import { OAUTH_STATE_COOKIE_ATTRIBUTES } from '../lib/auth.js';
+import { OAUTH_STATE_COOKIE_ATTRIBUTES } from '../_lib/auth.js';
 
 // Load environment variables for serverless functions
 dotenv.config({ path: '.env.local' });
