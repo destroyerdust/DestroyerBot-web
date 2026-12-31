@@ -135,6 +135,138 @@
           </p>
         </SettingCard>
 
+        <SettingCard
+          title="Leveling"
+          description="Let members earn XP, levels and roles by chatting"
+        >
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Give XP for messages</span>
+            <ToggleSwitch v-model="settings.leveling.enabled" aria-label="Give XP for messages" />
+          </div>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="space-y-2">
+              <label for="leveling-xp-min" class="block text-sm text-soft">Minimum XP</label>
+              <input
+                id="leveling-xp-min"
+                v-model.number="settings.leveling.xpMin"
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                required
+                class="field"
+                aria-describedby="leveling-xp-help"
+              />
+            </div>
+            <div class="space-y-2">
+              <label for="leveling-xp-max" class="block text-sm text-soft">Maximum XP</label>
+              <input
+                id="leveling-xp-max"
+                v-model.number="settings.leveling.xpMax"
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                required
+                class="field"
+                aria-describedby="leveling-xp-help"
+              />
+            </div>
+            <div class="space-y-2">
+              <label for="leveling-cooldown" class="block text-sm text-soft"
+                >Cooldown in seconds</label
+              >
+              <input
+                id="leveling-cooldown"
+                v-model.number="settings.leveling.cooldownSeconds"
+                type="number"
+                min="0"
+                max="3600"
+                step="1"
+                required
+                class="field"
+                aria-describedby="leveling-xp-help"
+              />
+            </div>
+          </div>
+          <p id="leveling-xp-help" class="text-xs text-faint">
+            A message gives a random amount from the minimum to the maximum. After that, the member
+            earns nothing until the cooldown ends
+          </p>
+          <div class="space-y-2">
+            <label for="leveling-announce-mode" class="block text-sm text-soft"
+              >Level-up messages</label
+            >
+            <select
+              id="leveling-announce-mode"
+              v-model="settings.leveling.announceMode"
+              class="field"
+            >
+              <option value="current">In the channel where the member is chatting</option>
+              <option value="fixed">In one channel you pick</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <ChannelSelector
+            v-if="settings.leveling.announceMode === 'fixed'"
+            v-model="settings.leveling.announceChannelId"
+            :channels="channels"
+            label="Channel for level-up messages"
+          />
+          <div class="space-y-2">
+            <label for="leveling-message" class="block text-sm text-soft">Level-up text</label>
+            <textarea
+              id="leveling-message"
+              v-model="settings.leveling.message"
+              placeholder="{user} reached level {level}!"
+              maxlength="2000"
+              required
+              class="field"
+              rows="3"
+              aria-describedby="leveling-message-help"
+            ></textarea>
+            <p id="leveling-message-help" class="text-xs text-faint">
+              Fills in <code v-pre class="font-mono text-soft">{user}</code>,
+              <code v-pre class="font-mono text-soft">{username}</code>,
+              <code v-pre class="font-mono text-soft">{guild}</code> and
+              <code v-pre class="font-mono text-soft">{level}</code>
+            </p>
+          </div>
+          <p
+            v-for="warning in [channelWarning, roleWarning].filter(Boolean)"
+            :key="warning"
+            class="flex items-start gap-2 text-sm text-accent"
+          >
+            <AppIcon name="warning" class="mt-0.5" />
+            {{ warning }}
+          </p>
+          <RoleSelector
+            v-model="settings.leveling.excludedChannelIds"
+            :roles="channels"
+            any
+            noun="channel"
+            :max="25"
+            label="Channels that earn no XP"
+          />
+          <RoleSelector
+            v-model="settings.leveling.excludedRoleIds"
+            :roles="roles"
+            any
+            :max="25"
+            label="Roles that earn no XP"
+          />
+          <RewardSelector v-model="settings.leveling.rewards" :roles="roles" />
+          <div class="space-y-2">
+            <label for="leveling-reward-mode" class="block text-sm text-soft"
+              >When a member earns a new reward role</label
+            >
+            <select id="leveling-reward-mode" v-model="settings.leveling.rewardMode" class="field">
+              <option value="keepAll">Keep the earlier ones</option>
+              <option value="highestOnly">Keep only the highest one</option>
+            </select>
+          </div>
+        </SettingCard>
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -232,12 +364,14 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
+import { changedFields } from '@/utils/changedFields.js'
 import AppHeader from '@/components/ui/AppHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import GuildIcon from '@/components/ui/GuildIcon.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
+import RewardSelector from '@/components/ui/RewardSelector.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
 const route = useRoute()
@@ -282,6 +416,7 @@ const loggingOut = ref(false)
  * @property {string[]} autorole.botRoleIds - Roles for new bots, up to 5
  * @property {number} autorole.delayMinutes - Minutes before members get their roles
  * @property {boolean} autorole.restoreEnabled - Whether returning members get their old roles
+ * @property {Object} leveling - XP, levels and reward roles. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -313,14 +448,29 @@ const settings = ref({
     delayMinutes: 0,
     restoreEnabled: false,
   },
+  leveling: {
+    enabled: false,
+    xpMin: 15,
+    xpMax: 25,
+    cooldownSeconds: 60,
+    announceMode: 'current',
+    announceChannelId: null,
+    message: '',
+    excludedChannelIds: [],
+    excludedRoleIds: [],
+    rewards: [],
+    rewardMode: 'keepAll',
+  },
 })
 
-// The value on the server when the settings were last loaded or saved
+// The values on the server when the settings were last loaded or saved
 let savedRestoreEnabled = false
+let savedLeveling = {}
 
 const applySettings = loaded => {
   settings.value = { ...settings.value, ...loaded }
   savedRestoreEnabled = settings.value.autorole.restoreEnabled
+  savedLeveling = { ...loaded.leveling }
 }
 
 // Channel selection state
@@ -401,6 +551,9 @@ const saveSettings = async () => {
   const autorole = { ...settings.value.autorole }
   // Sending false deletes the saved roles, so an old tab must not send a value nobody changed in it
   if (autorole.restoreEnabled === savedRestoreEnabled) delete autorole.restoreEnabled
+  // For the same reason, only changed fields are sent, so changes made in Discord are kept
+  const changes = changedFields(savedLeveling, settings.value.leveling)
+  const leveling = Object.keys(changes).length ? changes : undefined
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -409,7 +562,7 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole }),
+      body: JSON.stringify({ ...settings.value, autorole, leveling }),
     })
 
     if (response.ok) {

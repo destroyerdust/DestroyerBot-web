@@ -5,6 +5,7 @@ import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import getGuild from '../api/guilds/[guildId]/index.js'
 import saveSettings from '../api/guilds/[guildId]/settings.js'
+import { changedFields } from '../src/utils/changedFields.js'
 
 const { BSON } = mongoose.mongo
 const GUILD = '100'
@@ -300,4 +301,33 @@ test('users who cannot manage the server are refused', async () => {
   assert.equal((await refusal({ enabled: true }))[0], 403)
   discord['Bearer token /users/@me/guilds'] = []
   assert.equal((await refusal({ enabled: true }))[0], 404)
+})
+
+test('only fields that changed since the last load are sent', () => {
+  const saved = {
+    ...DEFAULTS,
+    excludedRoleIds: ['1', '2'],
+    rewards: [
+      { level: 5, roleId: '1' },
+      { level: 10, roleId: '2' },
+    ],
+  }
+  const page = (changes) => ({ ...structuredClone(saved), ...changes })
+  assert.deepEqual(changedFields(saved, page()), {})
+  assert.deepEqual(changedFields(saved, page({ enabled: true, xpMin: 5 })), {
+    enabled: true,
+    xpMin: 5,
+  })
+  assert.deepEqual(changedFields(saved, page({ excludedRoleIds: [] })), { excludedRoleIds: [] })
+  const moved = [
+    { level: 5, roleId: '1' },
+    { level: 11, roleId: '2' },
+  ]
+  assert.deepEqual(changedFields(saved, page({ rewards: moved })), { rewards: moved })
+})
+
+test('a list with the same entries in another order did not change', () => {
+  const saved = { excludedRoleIds: ['1', '2'], rewards: [{ level: 5, roleId: '1' }, { level: 9, roleId: '2' }] }
+  const page = { excludedRoleIds: ['2', '1'], rewards: [{ level: 9, roleId: '2' }, { level: 5, roleId: '1' }] }
+  assert.deepEqual(changedFields(saved, page), {})
 })

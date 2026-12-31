@@ -30,7 +30,7 @@
       :disabled="isFull || available.length === 0"
       @change="add($event.target)"
     >
-      <option value="">{{ isFull ? 'Remove a role to add another' : 'Add a role' }}</option>
+      <option value="">{{ isFull ? `Remove a ${noun} to add another` : `Add a ${noun}` }}</option>
       <option v-for="role in available" :key="role.id" :value="role.id">{{ role.name }}</option>
     </select>
   </div>
@@ -40,14 +40,14 @@
 /**
  * RoleSelector component
  * Picks up to 5 Discord roles. Offers only roles that the bot can give out and the user can pick
+ * With `any` it offers everything in `roles`, which can then also be channels
  *
  * @example
  * <RoleSelector v-model="settings.autorole.roleIds" :roles="roles" label="Roles for new members" />
+ * <RoleSelector v-model="ids" :roles="channels" any noun="channel" :max="25" label="Channels" />
  */
 import { computed, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-
-const MAX_ROLES = 5
 
 /**
  * Component props
@@ -61,6 +61,9 @@ const MAX_ROLES = 5
  * @property {string[]} modelValue - Selected role IDs
  * @property {Role[]} roles - All roles of the server. Empty while they are not loaded
  * @property {string} label - Label text
+ * @property {number} [max=5] - Most roles that fit
+ * @property {boolean} [any=false] - Offer every role, for lists of roles the bot does not give out
+ * @property {string} [noun='role'] - What one entry is called
  */
 const props = defineProps({
   modelValue: {
@@ -75,27 +78,41 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  max: {
+    type: Number,
+    default: 5,
+  },
+  any: {
+    type: Boolean,
+    default: false,
+  },
+  noun: {
+    type: String,
+    default: 'role',
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const inputId = useId()
 
-const isFull = computed(() => props.modelValue.length >= MAX_ROLES)
+const isFull = computed(() => props.modelValue.length >= props.max)
 const available = computed(() =>
   props.roles.filter(
-    role => role.botCanGive && role.userCanPick && !props.modelValue.includes(role.id)
+    role =>
+      (props.any || (role.botCanGive && role.userCanPick)) && !props.modelValue.includes(role.id)
   )
 )
 
 const findRole = id => props.roles.find(role => role.id === id)
-const roleName = id => findRole(id)?.name ?? `Role ${id}`
+const roleName = id =>
+  findRole(id)?.name ?? `${props.noun[0].toUpperCase()}${props.noun.slice(1)} ${id}`
 
 const problem = id => {
   if (props.roles.length === 0) return ''
   const role = findRole(id)
   if (!role) return 'Deleted'
-  return role.botCanGive ? '' : "The bot can't give out this role"
+  return props.any || role.botCanGive ? '' : "The bot can't give out this role"
 }
 
 const add = select => {
