@@ -18,8 +18,7 @@ const ALLOWED_ORIGINS = [
  * Sets CORS headers on the response object and handles preflight OPTIONS requests.
  * Allows credentials and common HTTP methods (GET, POST, PUT, DELETE, OPTIONS).
  *
- * In production environments, this currently allows all origins for flexibility.
- * Consider restricting this to specific production domains for enhanced security.
+ * Only ALLOWED_ORIGINS get access. The deployed frontend calls its own origin, which needs no CORS headers.
  *
  * @param {Object} req - The HTTP request object
  * @param {Object} req.headers - Request headers
@@ -38,19 +37,14 @@ const ALLOWED_ORIGINS = [
 export function handleCors(req, res) {
   const origin = req.headers.origin;
 
-  // Allow requests with no origin (like mobile apps or curl requests)
-  if (!origin) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  } else if (ALLOWED_ORIGINS.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  } else {
-    // In production, you might want to restrict this further
-    res.setHeader('Access-Control-Allow-Origin', origin);
-  }
+  res.setHeader('Vary', 'Origin');
 
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
 
   // Handle preflight requests
   if (req.method === 'OPTIONS') {
