@@ -171,6 +171,27 @@ export const COMMAND_DOCUMENTATION = [
     examples: ['/autorole add @Member', '/autorole delay 10', '/autorole toggle true'],
     permissions: 'Manage Server permission',
   },
+  {
+    name: 'rolemenu',
+    category: 'management',
+    subcategory: 'Logs and welcome',
+    description: 'Post menus where members pick their own roles',
+    parameters: [
+      { name: 'create', description: 'Make a draft menu with buttons or a dropdown, up to 25' },
+      { name: 'add-role', description: 'Add a role with a label and emoji, up to 25 per menu' },
+      { name: 'remove-role', description: 'Take a role out of a menu' },
+      { name: 'edit', description: 'Change the text, style, mode or required role' },
+      { name: 'post', description: 'Post a menu, or move it to another channel' },
+      { name: 'list', description: 'Show every menu with a link to its post' },
+      { name: 'delete', description: 'Delete a menu and its post' },
+    ],
+    examples: [
+      '/rolemenu create Pick your games',
+      '/rolemenu add-role Pick your games @Chess',
+      '/rolemenu post Pick your games #roles',
+    ],
+    permissions: 'Manage Roles permission',
+  },
 
   {
     name: 'rank',

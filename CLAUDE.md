@@ -139,6 +139,8 @@ All serverless functions are in `/api`:
 - `GET /api/guilds/[guildId]/channels` - Get guild channels
 - `GET /api/guilds/[guildId]/roles` - Get guild roles, with whether the bot can give them out and the user can pick them
 - `POST /api/guilds/[guildId]/settings` - Save guild settings
+- `GET /api/guilds/[guildId]/rolemenus` - List role menus
+- `POST /api/guilds/[guildId]/rolemenus` - Create, save, post, move or delete a role menu, chosen by `action` in the body
 
 ### Utility
 - `GET /api/health` - Health check endpoint
@@ -152,6 +154,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `discord.js` - Discord API interaction helpers
 - `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
 - `leveling.js` - Checks leveling changes with the same rules as the bot
+- `roleMenu.js` - Checks role menus, draws their Discord message and keeps the posts up to date. `renderMenu` and `test/fixtures/roleMenuMessages.json` must match the bot's
 
 ## Frontend Structure
 
@@ -170,6 +173,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `ChannelSelector.vue` - Discord channel selector dropdown
 - `RoleSelector.vue` - Picks up to 5 Discord roles, or up to 25 roles or channels that earn no XP
 - `RewardSelector.vue` - Links levels to the roles they give
+- `RoleMenus.vue` - Lists, edits, posts and deletes role menus. Has its own save button, so it goes outside the settings form
 - `SettingCard.vue` - Settings section with title, description and controls
 - `AppHeader.vue` - Top bar for signed-in pages
 - `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
@@ -226,7 +230,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### MongoDB Schema
 
-Mongoose schemas are in `/models`: `GuildSettings.js`, `SavedMemberRoles.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Read them before you change stored fields.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `RoleMenu.js`, `SavedMemberRoles.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. Read them before you change stored fields.
 
 ## Common Development Tasks
 
