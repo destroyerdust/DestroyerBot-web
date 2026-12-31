@@ -112,7 +112,6 @@ test('a valid token is enough, and a repeat request is served from cache', async
 })
 
 test('a request without a token is rejected', async () => {
-  assert.fail('temporary: proves that CI fails on a broken test')
   assert.equal((await request(listGuilds, { sessionId: 'victim' })).status, 401)
 })
 
