@@ -6,7 +6,7 @@
 
 import { corsMiddleware } from '../../lib/cors.js';
 import { requireAuth } from '../../lib/auth.js';
-import { getCachedUserGuilds, getCachedGuildChannels } from '../../lib/discord.js';
+import { getManageableGuild, getCachedGuildChannels } from '../../lib/discord.js';
 
 /**
  * Vercel serverless function handler for retrieving guild text channels.
@@ -15,7 +15,6 @@ import { getCachedUserGuilds, getCachedGuildChannels } from '../../lib/discord.j
  * HTTP Method: GET only
  *
  * Authentication: Required (via cookies)
- * - Requires discord_session cookie
  * - Requires discord_token cookie
  *
  * URL Parameters:
@@ -24,9 +23,8 @@ import { getCachedUserGuilds, getCachedGuildChannels } from '../../lib/discord.j
  * Environment Variables:
  * - BOT_TOKEN: Discord bot token (required for fetching channels)
  *
- * Access Control:
- * - User must be a member of the guild
- * - Guild list is fetched to verify membership
+ * Permission Requirements:
+ * - User must have MANAGE_GUILD (0x00000020) or ADMINISTRATOR (0x00000008) permission
  *
  * Caching:
  * - Implements 5-minute MongoDB cache for channel lists
@@ -51,6 +49,7 @@ import { getCachedUserGuilds, getCachedGuildChannels } from '../../lib/discord.j
  * Error Responses:
  * - 400: Guild ID is required
  * - 401: Not authenticated
+ * - 403: Insufficient permissions (user lacks MANAGE_GUILD)
  * - 404: Guild not found or user has no access
  * - 405: Method not allowed (non-GET request)
  * - 500: Discord API failure (returns empty array with warning)
@@ -66,7 +65,7 @@ import { getCachedUserGuilds, getCachedGuildChannels } from '../../lib/discord.j
  *
  * @example
  * // Request: GET /api/guilds/123456789/channels
- * // Cookies: discord_session=..., discord_token=...
+ * // Cookies: discord_token=...
  * // Response: 200 OK
  * // {
  * //   "channels": [
@@ -96,20 +95,12 @@ async function handler(req, res) {
 
   try {
     // Check authentication
-    const { token, userId } = requireAuth(req);
+    const { token } = requireAuth(req);
 
-    // Verify user has access to this guild with caching
-    const result = await getCachedUserGuilds(token, userId);
-
-    if (result.error) {
-      return res.status(result.status || 500).json({ error: 'Failed to fetch guilds' });
-    }
-
-    const guilds = result.guilds;
-    const guild = guilds.find(g => g.id === guildId);
+    const { guild, status, error } = await getManageableGuild(token, guildId);
 
     if (!guild) {
-      return res.status(404).json({ error: 'Guild not found or no access' });
+      return res.status(status).json({ error });
     }
 
     // Fetch channels with MongoDB caching

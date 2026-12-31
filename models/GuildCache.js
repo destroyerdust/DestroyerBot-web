@@ -16,12 +16,12 @@ import mongoose from 'mongoose';
  * - Reduces Discord API rate limit consumption
  *
  * @typedef {Object} GuildCacheDocument
- * @property {string} userId - Discord user ID (indexed for fast lookups)
+ * @property {string} tokenHash - SHA-256 of the user's access token (indexed for fast lookups)
  * @property {Array<Object>} guilds - Array of guild objects from Discord API
  * @property {Date} cachedAt - Timestamp when cache entry was created/updated
  */
 const guildCacheSchema = new mongoose.Schema({
-  userId: {
+  tokenHash: {
     type: String,
     required: true,
     index: true
@@ -38,10 +38,10 @@ const guildCacheSchema = new mongoose.Schema({
 });
 
 /**
- * Compound index for efficient userId + cachedAt queries.
+ * Compound index for efficient tokenHash + cachedAt queries.
  * Allows fast retrieval and time-based filtering.
  */
-guildCacheSchema.index({ userId: 1, cachedAt: 1 });
+guildCacheSchema.index({ tokenHash: 1, cachedAt: 1 });
 
 /**
  * TTL (Time To Live) index for automatic cache cleanup.
@@ -58,7 +58,7 @@ guildCacheSchema.index({ cachedAt: 1 }, { expireAfterSeconds: 600 });
  *
  * @example
  * // Check for cached guilds
- * const cached = await GuildCache.findOne({ userId: '123456789' });
+ * const cached = await GuildCache.findOne({ tokenHash: hash });
  * const isExpired = Date.now() - cached.cachedAt.getTime() > 300000; // 5 min TTL
  *
  * if (cached && !isExpired) {
@@ -68,8 +68,8 @@ guildCacheSchema.index({ cachedAt: 1 }, { expireAfterSeconds: 600 });
  * @example
  * // Update or create cache entry
  * await GuildCache.findOneAndUpdate(
- *   { userId: '123456789' },
- *   { userId: '123456789', guilds: freshGuilds, cachedAt: new Date() },
+ *   { tokenHash: hash },
+ *   { tokenHash: hash, guilds: freshGuilds, cachedAt: new Date() },
  *   { upsert: true }
  * );
  */

@@ -6,7 +6,7 @@
 
 import { corsMiddleware } from '../lib/cors.js';
 import { requireAuth } from '../lib/auth.js';
-import { getCachedUserGuilds } from '../lib/discord.js';
+import { canManageGuild, getCachedUserGuilds } from '../lib/discord.js';
 
 /**
  * Vercel serverless function handler for retrieving user's manageable guilds.
@@ -15,7 +15,6 @@ import { getCachedUserGuilds } from '../lib/discord.js';
  * HTTP Method: GET only
  *
  * Authentication: Required (via cookies)
- * - Requires discord_session cookie
  * - Requires discord_token cookie
  *
  * Permission Filtering:
@@ -50,7 +49,7 @@ import { getCachedUserGuilds } from '../lib/discord.js';
  *
  * @example
  * // Request: GET /api/guilds
- * // Cookies: discord_session=..., discord_token=...
+ * // Cookies: discord_token=...
  * // Response: 200 OK
  * // {
  * //   "guilds": [
@@ -71,10 +70,10 @@ async function handler(req, res) {
 
   try {
     // Check authentication
-    const { token, userId } = requireAuth(req);
+    const { token } = requireAuth(req);
 
     // Fetch user's guilds with caching
-    const result = await getCachedUserGuilds(token, userId);
+    const result = await getCachedUserGuilds(token);
 
     if (result.error) {
       return res.status(result.status || 500).json({ error: 'Failed to fetch guilds' });
@@ -82,15 +81,7 @@ async function handler(req, res) {
 
     const guilds = result.guilds;
 
-    // Filter guilds where user has MANAGE_GUILD permission (0x00000020 = 32)
-    // The permissions field is a string representation of a bitfield
-    const MANAGE_GUILD = 0x00000020;
-
-    const manageableGuilds = guilds.filter(guild => {
-      const permissions = parseInt(guild.permissions);
-      // Check if user has MANAGE_GUILD permission or ADMINISTRATOR permission (0x00000008)
-      return (permissions & MANAGE_GUILD) === MANAGE_GUILD || (permissions & 0x00000008) === 0x00000008;
-    });
+    const manageableGuilds = guilds.filter(canManageGuild);
 
     // Return guilds with relevant information
     const formattedGuilds = manageableGuilds.map(guild => ({

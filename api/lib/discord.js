@@ -4,6 +4,7 @@
  * @module api/lib/discord
  */
 
+import { createHash } from 'node:crypto';
 import { connectToDatabase } from './db.js';
 import GuildCache from '../../models/GuildCache.js';
 import ChannelCache from '../../models/ChannelCache.js';
@@ -63,9 +64,11 @@ export function logDiscordAPIResponse(endpoint, status, headers) {
  * Fetches user's Discord guilds with MongoDB caching to reduce API calls.
  * Implements a 5-minute cache TTL (Time To Live).
  *
+ * The cache is keyed by a hash of the access token, so a cache hit proves the caller
+ * holds a token that Discord accepted. Never key it by a client-supplied user ID.
+ *
  * @async
  * @param {string} token - Discord OAuth access token (Bearer token)
- * @param {string} userId - Discord user ID for cache lookup
  * @returns {Promise<Object>} Result object containing guilds array and cache status
  * @returns {Array<Object>} returns.guilds - Array of guild objects from Discord API
  * @returns {boolean} [returns.fromCache] - Whether data was served from cache
@@ -74,23 +77,24 @@ export function logDiscordAPIResponse(endpoint, status, headers) {
  * @returns {string} [returns.message] - Error message if applicable
  *
  * @example
- * const result = await getCachedUserGuilds(token, userId);
+ * const result = await getCachedUserGuilds(token);
  * if (result.error) {
  *   return res.status(result.status || 500).json({ error: 'Failed to fetch guilds' });
  * }
  * const guilds = result.guilds;
  */
-export async function getCachedUserGuilds(token, userId) {
+export async function getCachedUserGuilds(token) {
   const GUILD_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
   try {
+    const tokenHash = createHash('sha256').update(token).digest('hex');
     await connectToDatabase();
 
     // Check MongoDB cache first
-    const cached = await GuildCache.findOne({ userId });
+    const cached = await GuildCache.findOne({ tokenHash });
 
     if (cached && Date.now() - new Date(cached.cachedAt).getTime() < GUILD_CACHE_TTL) {
-      console.log(`✅ Serving guilds from MongoDB cache for user ${userId}`);
+      console.log(`✅ Serving guilds from MongoDB cache`);
       return { guilds: cached.guilds, fromCache: true };
     }
 
@@ -111,21 +115,59 @@ export async function getCachedUserGuilds(token, userId) {
 
     // Update cache in MongoDB
     await GuildCache.findOneAndUpdate(
-      { userId },
+      { tokenHash },
       {
-        userId,
+        tokenHash,
         guilds,
         cachedAt: new Date()
       },
       { upsert: true }
     );
-    console.log(`✅ Cached guilds in MongoDB for user ${userId}`);
+    console.log(`✅ Cached guilds in MongoDB`);
 
     return { guilds, fromCache: false };
   } catch (error) {
     console.error('Error in getCachedUserGuilds:', error);
     return { error: true, message: error.message };
   }
+}
+
+/**
+ * Checks for the MANAGE_GUILD (0x20) or ADMINISTRATOR (0x08) permission.
+ *
+ * @param {Object} guild - Guild object from getCachedUserGuilds
+ * @returns {boolean} Whether the user can manage the guild
+ */
+export function canManageGuild(guild) {
+  return (parseInt(guild.permissions) & (0x20 | 0x08)) !== 0;
+}
+
+/**
+ * Finds a guild the token's owner can manage. Every guild-specific endpoint must use this.
+ *
+ * @async
+ * @param {string} token - Discord OAuth access token
+ * @param {string} guildId - Discord guild ID
+ * @returns {Promise<{guild: Object}|{status: number, error: string}>} The guild, or the error response to send
+ */
+export async function getManageableGuild(token, guildId) {
+  const result = await getCachedUserGuilds(token);
+
+  if (result.error) {
+    return { status: result.status || 500, error: 'Failed to fetch guilds' };
+  }
+
+  const guild = result.guilds.find(g => g.id === guildId);
+
+  if (!guild) {
+    return { status: 404, error: 'Guild not found or no access' };
+  }
+
+  if (!canManageGuild(guild)) {
+    return { status: 403, error: 'Insufficient permissions' };
+  }
+
+  return { guild };
 }
 
 /**

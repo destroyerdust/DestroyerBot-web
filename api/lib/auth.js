@@ -1,36 +1,11 @@
 /**
  * Authentication utility functions for Discord OAuth session management.
- * Handles session token parsing, cookie management, and authentication verification.
+ * Handles cookie management and authentication verification.
  * @module api/lib/auth
  */
 
-/**
- * Extracts and parses user ID from the Discord session cookie.
- * The session token is a base64-encoded JSON string containing user information.
- *
- * @param {Object} req - The HTTP request object
- * @param {Object} [req.cookies] - Parsed cookies object
- * @param {string} [req.cookies.discord_session] - Base64-encoded session token
- * @returns {string|null} The user's Discord ID, or null if parsing fails or cookie is missing
- *
- * @example
- * const userId = getUserIdFromSession(req);
- * if (!userId) {
- *   return res.status(401).json({ error: 'Not authenticated' });
- * }
- */
-export function getUserIdFromSession(req) {
-  try {
-    const sessionToken = req.cookies?.discord_session;
-    if (!sessionToken) return null;
-
-    const userInfo = JSON.parse(Buffer.from(sessionToken, 'base64').toString());
-    return userInfo.id;
-  } catch (error) {
-    console.error('Error parsing session token:', error);
-    return null;
-  }
-}
+/** Attributes of the short-lived oauth_state cookie. Clearing it only works if Path matches. */
+export const OAUTH_STATE_COOKIE_ATTRIBUTES = 'Path=/api/auth; HttpOnly; Secure; SameSite=Lax';
 
 /**
  * Retrieves the Discord OAuth access token from HTTP-only cookies.
@@ -52,44 +27,42 @@ export function getAccessTokenFromCookies(req) {
 }
 
 /**
- * Validates user authentication and extracts credentials from request cookies.
- * This is a convenience function that combines getUserIdFromSession and getAccessTokenFromCookies.
+ * Requires a Discord access token on the request.
+ * The token is not validated here: Discord validates it when getCachedUserGuilds uses it.
+ * Never identify a user from any other cookie, because clients can forge them.
  *
  * @param {Object} req - The HTTP request object
  * @param {Object} [req.cookies] - Parsed cookies object
- * @returns {{token: string, userId: string}} Object containing the access token and user ID
- * @throws {Error} Throws "Not authenticated" if either token or userId is missing
+ * @returns {{token: string}} Object containing the access token
+ * @throws {Error} Throws "Not authenticated" if the token is missing
  *
  * @example
  * try {
- *   const { token, userId } = requireAuth(req);
- *   // User is authenticated, proceed with operation
+ *   const { token } = requireAuth(req);
  * } catch (error) {
  *   return res.status(401).json({ error: error.message });
  * }
  */
 export function requireAuth(req) {
   const token = getAccessTokenFromCookies(req);
-  const userId = getUserIdFromSession(req);
 
-  if (!token || !userId) {
+  if (!token) {
     throw new Error('Not authenticated');
   }
 
-  return { token, userId };
+  return { token };
 }
 
 /**
  * Sets all authentication cookies for a logged-in user.
- * Creates three cookies:
- * - discord_session: HTTP-only cookie with base64-encoded user info for server-side validation
+ * Creates two cookies:
  * - discord_user: Client-accessible cookie with user information for frontend
  * - discord_token: HTTP-only cookie with Discord OAuth access token
  *
- * All cookies have a 7-day expiration and use SameSite=Lax for CSRF protection.
+ * Both have a 7-day expiration and use Secure and SameSite=Lax.
+ * Also clears the oauth_state cookie, so each login state works once.
  *
  * @param {Object} res - The HTTP response object
- * @param {string} sessionToken - Base64-encoded user information for session validation
  * @param {Object} userInfo - User information object to be stored in client-accessible cookie
  * @param {string} userInfo.id - Discord user ID
  * @param {string} userInfo.username - Discord username
@@ -100,14 +73,13 @@ export function requireAuth(req) {
  * @returns {void}
  *
  * @example
- * const sessionToken = Buffer.from(JSON.stringify(userInfo)).toString('base64');
- * setAuthCookies(res, sessionToken, userInfo, accessToken);
+ * setAuthCookies(res, userInfo, accessToken);
  */
-export function setAuthCookies(res, sessionToken, userInfo, accessToken) {
+export function setAuthCookies(res, userInfo, accessToken) {
   res.setHeader('Set-Cookie', [
-    `discord_session=${sessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`,
-    `discord_user=${encodeURIComponent(JSON.stringify(userInfo))}; Path=/; SameSite=Lax; Max-Age=604800`,
-    `discord_token=${accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`
+    `discord_user=${encodeURIComponent(JSON.stringify(userInfo))}; Path=/; Secure; SameSite=Lax; Max-Age=604800`,
+    `discord_token=${accessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`,
+    `oauth_state=; ${OAUTH_STATE_COOKIE_ATTRIBUTES}; Max-Age=0`
   ]);
 }
 
@@ -125,8 +97,9 @@ export function setAuthCookies(res, sessionToken, userInfo, accessToken) {
  */
 export function clearAuthCookies(res) {
   res.setHeader('Set-Cookie', [
-    `discord_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-    `discord_user=; Path=/; SameSite=Lax; Max-Age=0`,
-    `discord_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    // No longer issued. Still cleared for logins made before it was removed.
+    `discord_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+    `discord_user=; Path=/; Secure; SameSite=Lax; Max-Age=0`,
+    `discord_token=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
   ]);
 }
