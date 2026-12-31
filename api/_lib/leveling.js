@@ -1,8 +1,3 @@
-/**
- * Checks leveling changes with the same rules as the bot's /leveling command.
- * @module api/_lib/leveling
- */
-
 import { checkAddedRoles } from './autorole.js';
 import { loadGuildSettings } from './guildSettings.js';
 
@@ -15,7 +10,6 @@ const isWholeNumber = (value, min, max) => Number.isInteger(value) && value >= m
 const isIdList = value => Array.isArray(value) && value.every(isId);
 const fits = list => new Set(list).size <= MAX_ENTRIES;
 
-/** For each field, the rules a new value must pass and the error for each. */
 const RULES = {
   enabled: [[value => typeof value === 'boolean', NOT_VALID]],
   xpMin: [[value => isWholeNumber(value, 1, 1000), 'XP must be a whole number from 1 to 1,000.']],
@@ -80,7 +74,10 @@ export async function checkLeveling(token, guildId, changes) {
   const sent = (...fields) => fields.some(field => changes[field] !== undefined);
   for (const [field, rules] of Object.entries(RULES)) {
     const broken = sent(field) && rules.find(([isValid]) => !isValid(changes[field]));
-    if (broken) return refuse(broken[1]);
+    if (broken) {
+      const [, error] = broken;
+      return refuse(error);
+    }
   }
 
   const { leveling: current } = await loadGuildSettings(guildId);
@@ -96,13 +93,12 @@ export async function checkLeveling(token, guildId, changes) {
     return refuse('Pick a channel for level-up messages.');
   }
 
-  // A role moved to another level counts as new, or a user could make a role above them easy to earn
-  const isStored = ({ level, roleId }) =>
+  const hasSameLevelAndRole = ({ level, roleId }) =>
     current.rewards.some(reward => reward.level === level && reward.roleId === roleId);
-  const added = next.rewards.filter(reward => !isStored(reward));
+  const newOrMoved = next.rewards.filter(reward => !hasSameLevelAndRole(reward));
   return checkAddedRoles(
     token,
     guildId,
-    added.map(({ roleId }) => roleId)
+    newOrMoved.map(({ roleId }) => roleId)
   );
 }

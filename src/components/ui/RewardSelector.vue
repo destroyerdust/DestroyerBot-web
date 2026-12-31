@@ -25,7 +25,11 @@
             @change="update(index, { roleId: $event.target.value })"
           >
             <option value="" disabled>Pick a role</option>
-            <option v-for="role in optionsFor(reward.roleId)" :key="role.id" :value="role.id">
+            <option
+              v-for="role in pickableAndLinkedRoles(reward.roleId)"
+              :key="role.id"
+              :value="role.id"
+            >
               {{ role.name }}
             </option>
           </select>
@@ -87,8 +91,7 @@ const isFull = computed(() => props.modelValue.length >= MAX_REWARDS)
 
 const findRole = id => props.roles.find(role => role.id === id)
 
-/** A role that is already linked stays in the list, so its row never looks empty. */
-const optionsFor = id => {
+const pickableAndLinkedRoles = id => {
   const options = props.roles.filter(
     role => role.id === id || (role.botCanGive && role.userCanPick)
   )

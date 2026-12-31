@@ -172,7 +172,6 @@ export const COMMAND_DOCUMENTATION = [
     permissions: 'Manage Server permission',
   },
 
-  // Management: Leveling
   {
     name: 'rank',
     category: 'management',

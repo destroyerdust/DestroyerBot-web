@@ -551,9 +551,7 @@ const saveSettings = async () => {
   const autorole = { ...settings.value.autorole }
   // Sending false deletes the saved roles, so an old tab must not send a value nobody changed in it
   if (autorole.restoreEnabled === savedRestoreEnabled) delete autorole.restoreEnabled
-  // For the same reason, only changed fields are sent, so changes made in Discord are kept
-  const changes = changedFields(savedLeveling, settings.value.leveling)
-  const leveling = Object.keys(changes).length ? changes : undefined
+  const leveling = changedFields(savedLeveling, settings.value.leveling)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {

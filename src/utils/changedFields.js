@@ -1,5 +1,4 @@
-/** Lists compare the same in any order. */
-const comparable = value =>
+const orderInsensitiveKey = value =>
   JSON.stringify(Array.isArray(value) ? value.map(item => JSON.stringify(item)).sort() : value)
 
 /**
@@ -11,5 +10,7 @@ const comparable = value =>
  */
 export const changedFields = (saved, current) =>
   Object.fromEntries(
-    Object.entries(current).filter(([key, value]) => comparable(value) !== comparable(saved[key]))
+    Object.entries(current).filter(
+      ([key, value]) => orderInsensitiveKey(value) !== orderInsensitiveKey(saved[key])
+    )
   )

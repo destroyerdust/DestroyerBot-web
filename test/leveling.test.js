@@ -26,7 +26,6 @@ const DEFAULTS = {
   rewardMode: 'keepAll',
 }
 
-// What the database driver would write
 const toStored = (value) => BSON.deserialize(BSON.serialize({ value })).value
 
 let stored
@@ -40,7 +39,6 @@ beforeEach(() => {
   mock.method(mongoose, 'connect', async () => mongoose)
   mock.method(GuildCache, 'findOne', async () => null)
   mock.method(GuildCache, 'findOneAndUpdate', async () => null)
-  // Faked below Mongoose, so its casting and validators decide what is stored
   mock.method(GuildSettings.collection, 'findOne', async () => structuredClone(stored))
   mock.method(GuildSettings.collection, 'findOneAndUpdate', async (filter, { $set }) => {
     for (const [path, value] of Object.entries(toStored($set))) {
@@ -292,6 +290,8 @@ test('other sections are saved whatever is stored for leveling', async () => {
   stored.leveling = structuredClone(leveling)
   const body = { prefix: '?', welcome: { message: 'Hi' } }
   assert.equal((await request(saveSettings, 'POST', body)).status, 200)
+  assert.equal((await save({}, body)).status, 200)
+  assert.deepEqual(stored.leveling, leveling)
   assert.equal((await save({ cooldownSeconds: 5 }, { prefix: '!!' })).status, 200)
   assert.deepEqual(stored.leveling, { ...leveling, cooldownSeconds: 5 })
   assert.deepEqual([stored.prefix, stored.welcome.message], ['!!', 'Hi'])
