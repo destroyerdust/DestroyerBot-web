@@ -1,12 +1,13 @@
 import { checkAddedRoles } from './autorole.js';
 import { loadGuildSettings } from './guildSettings.js';
+import { MAX_LEVEL } from './levels.js';
 
 const MAX_ENTRIES = 25;
 const NOT_VALID = 'The leveling settings are not valid.';
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
-const isWholeNumber = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
+export const isWholeNumber = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const isIdList = value => Array.isArray(value) && value.every(isId);
 const fits = list => new Set(list).size <= MAX_ENTRIES;
 
@@ -55,6 +56,12 @@ const RULES = {
     ],
   ],
   rewardMode: [[value => ['keepAll', 'highestOnly'].includes(value), NOT_VALID]],
+  maxLevel: [
+    [
+      value => isWholeNumber(value, 1, MAX_LEVEL),
+      `The maximum level must be a whole number from 1 to ${MAX_LEVEL}.`,
+    ],
+  ],
 };
 
 /**

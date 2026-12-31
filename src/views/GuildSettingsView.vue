@@ -3,13 +3,7 @@
     <AppHeader :logging-out="loggingOut" @logout="handleLogout" />
 
     <main class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-      <RouterLink
-        to="/dashboard"
-        class="inline-flex items-center gap-2 text-sm text-soft transition-colors hover:text-ink"
-      >
-        <AppIcon name="arrow-left" />
-        Servers
-      </RouterLink>
+      <GuildHeader :guild-id="guildId" :guild="loading || error ? null : guild" />
 
       <!-- Loading State -->
       <p v-if="loading" role="status" class="py-12 text-sm text-soft">Loading server settings</p>
@@ -25,19 +19,6 @@
 
       <!-- Guild Settings Content -->
       <form v-else @submit.prevent="saveSettings">
-        <div class="flex items-center gap-4 pt-6 pb-8">
-          <GuildIcon :guild="{ ...guild, id: guildId }" class="size-14 text-xl" />
-          <div class="min-w-0">
-            <h1 class="truncate text-3xl font-medium">{{ guild.name }}</h1>
-            <p class="mt-1 text-sm text-soft">
-              {{ guild.owner ? 'Owner' : 'Manager' }}
-              <span class="ml-2 text-xs text-faint"
-                >Server ID <span class="ml-1 font-mono">{{ guildId }}</span></span
-              >
-            </p>
-          </div>
-        </div>
-
         <SettingCard
           coming-soon
           title="Command prefix"
@@ -265,6 +246,26 @@
               <option value="highestOnly">Keep only the highest one</option>
             </select>
           </div>
+          <div class="space-y-2">
+            <label for="leveling-max-level" class="block text-sm text-soft"
+              >Highest level managers can give</label
+            >
+            <input
+              id="leveling-max-level"
+              v-model.number="settings.leveling.maxLevel"
+              type="number"
+              min="1"
+              max="838"
+              step="1"
+              required
+              class="field sm:w-40"
+              aria-describedby="leveling-max-level-help"
+            />
+            <p id="leveling-max-level-help" class="text-xs text-faint">
+              Limits level changes on the Leaderboard page and with
+              <code class="font-mono text-soft">/xp</code>. Members can pass it by earning XP
+            </p>
+          </div>
         </SettingCard>
 
         <!-- The bot ignores these, so they show as off whatever is stored -->
@@ -353,6 +354,7 @@
 
       <RoleMenus
         v-if="!loading && !error"
+        ref="roleMenus"
         :guild-id="guildId"
         :roles="roles"
         :channels="channels"
@@ -369,14 +371,14 @@
  * Comprehensive guild configuration interface for DestroyerBot
  * Manages welcome messages, logging, and other per-guild settings
  */
-import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
 import { changedFields } from '@/utils/changedFields.js'
 import AppHeader from '@/components/ui/AppHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import GuildIcon from '@/components/ui/GuildIcon.vue'
+import GuildHeader from '@/components/ui/GuildHeader.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
@@ -470,17 +472,30 @@ const settings = ref({
     excludedRoleIds: [],
     rewards: [],
     rewardMode: 'keepAll',
+    maxLevel: 500,
   },
 })
 
-// The values on the server when the settings were last loaded or saved
-let savedRestoreEnabled = false
-let savedLeveling = {}
+// A copy of the settings from when they were last loaded or saved, or null before that
+let savedSettings = null
 
 const applySettings = loaded => {
   settings.value = { ...settings.value, ...loaded }
-  savedRestoreEnabled = settings.value.autorole.restoreEnabled
-  savedLeveling = { ...loaded.leveling }
+  // structuredClone does not accept Vue's reactive objects
+  savedSettings = JSON.parse(JSON.stringify(settings.value))
+}
+
+const roleMenus = ref(null)
+
+const hasUnsavedChanges = () =>
+  Boolean(roleMenus.value?.isDirty) ||
+  (savedSettings !== null && Object.keys(changedFields(savedSettings, settings.value)).length > 0)
+
+onBeforeRouteLeave(() => !hasUnsavedChanges() || confirm('Discard your unsaved changes?'))
+
+// Covers what the router doesn't see: reloading, closing the tab and logging out
+const warnBeforeUnload = event => {
+  if (hasUnsavedChanges()) event.preventDefault()
 }
 
 // Channel selection state
@@ -560,8 +575,9 @@ const fetchGuildRoles = async () => {
 const saveSettings = async () => {
   const autorole = { ...settings.value.autorole }
   // Sending false deletes the saved roles, so an old tab must not send a value nobody changed in it
-  if (autorole.restoreEnabled === savedRestoreEnabled) delete autorole.restoreEnabled
-  const leveling = changedFields(savedLeveling, settings.value.leveling)
+  if (autorole.restoreEnabled === savedSettings.autorole.restoreEnabled)
+    delete autorole.restoreEnabled
+  const leveling = changedFields(savedSettings.leveling, settings.value.leveling)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -608,7 +624,10 @@ const handleLogout = async () => {
   }
 }
 
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', warnBeforeUnload)
   await fetchGuildSettings()
   await Promise.all([fetchGuildChannels(), fetchGuildRoles()])
 })

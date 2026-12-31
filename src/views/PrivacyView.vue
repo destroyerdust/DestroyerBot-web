@@ -52,8 +52,9 @@
       </li>
       <li>
         <strong>Leveling.</strong> If a server turns on leveling, we store each active member's user
-        ID, XP, the time they last earned XP and the time they joined the server. We do not store
-        the text of their messages.
+        ID, XP, the time they last earned XP and the time they joined the server. When a manager
+        changes a member's XP on this website, we also store their user ID until the bot has updated
+        their roles. We do not store the text of their messages.
       </li>
       <li>
         <strong>Role menus.</strong> If a server uses menus where members pick their own roles, we
@@ -79,7 +80,7 @@
       <li>
         XP is kept when a member leaves a server, so it is there if they return. It is deleted 30
         days after the bot leaves the server. A server manager can delete it at any time with
-        <code>/xp reset</code>.
+        <code>/xp reset</code> or on the Leaderboard page of the dashboard.
       </li>
       <li>
         Role menus are deleted when an admin deletes them, or 30 days after the bot leaves the

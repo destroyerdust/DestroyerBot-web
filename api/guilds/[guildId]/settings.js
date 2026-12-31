@@ -45,6 +45,7 @@ import { checkLeveling } from '../../_lib/leveling.js';
  *   - excludedChannelIds, excludedRoleIds: string[] - Up to 25 each
  *   - rewards: { level: number, roleId: string }[] - Up to 25, one per level, levels 1 to 500
  *   - rewardMode: 'keepAll'|'highestOnly'
+ *   - maxLevel: number - 1 to 838
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean

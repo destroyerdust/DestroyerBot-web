@@ -110,9 +110,9 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
-    command: '/xp add <user> <amount>',
+    command: '/xp add <user> <amount> [unit]',
     description:
-      "Add, remove or set a member's XP, or reset one member or the whole server. Requires Manage Server permission.",
+      "Add, remove or set a member's XP or levels, or reset one member or the whole server. Requires Manage Server permission.",
     example: '/xp add @username 500',
   },
   {

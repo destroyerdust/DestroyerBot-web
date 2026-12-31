@@ -305,6 +305,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification.js'
 import { NOTIFICATION_DURATION } from '@/utils/animations.js'
+import { callApi } from '@/utils/callApi.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
@@ -380,7 +381,11 @@ const editableFields = ({ title, description, style, mode, requiredRoleId, roles
   roles: roles.map(role => ({ ...role, emoji: role.emoji?.trim() || null })),
 })
 
-const isDirty = computed(() => JSON.stringify(editableFields(form.value)) !== savedFields.value)
+const isDirty = computed(
+  () => form.value !== null && JSON.stringify(editableFields(form.value)) !== savedFields.value
+)
+// The page warns before it closes with unsaved changes
+defineExpose({ isDirty })
 
 const findRole = id => props.roles.find(role => role.id === id)
 const roleName = id => findRole(id)?.name ?? `Role ${id}`
@@ -412,39 +417,13 @@ const customEmojiUrl = emoji => {
   return id && `https://cdn.discordapp.com/emojis/${id}.${animated ? 'gif' : 'png'}?size=40`
 }
 
-/**
- * Calls the role menus endpoint
- * @param {Object} [body] - Action to send. Without it, the menus are loaded
- * @returns {Promise<Object>} The response
- * @throws {Error} With a message that can be shown to the user
- */
-const callApi = async body => {
-  let response
-  let data
-  try {
-    response = await fetch(`/api/guilds/${props.guildId}/rolemenus`, {
-      credentials: 'include',
-      ...(body && {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    })
-    data = await response.json()
-  } catch (err) {
-    console.error('Error calling the role menus endpoint:', err)
-  }
-  if (response?.ok && data) return data
-  // These explain what to do. Other errors are not meant for users
-  const explained = [400, 404, 409, 502, 503].includes(response?.status)
-  throw new Error((explained && data?.error) || 'Something went wrong. Try again later.')
-}
+const callMenus = body => callApi(`/api/guilds/${props.guildId}/rolemenus`, body)
 
 const loadMenus = async () => {
   loading.value = true
   loadError.value = ''
   try {
-    menus.value = (await callApi()).menus
+    menus.value = (await callMenus()).menus
   } catch (err) {
     loadError.value = err.message
   } finally {
@@ -504,7 +483,7 @@ const showSaved = menu => {
 const save = () =>
   run(async () => {
     const { id, version } = form.value
-    const { menu, warning } = await callApi({
+    const { menu, warning } = await callMenus({
       ...(id ? { action: 'save', id, version } : { action: 'create' }),
       menu: editableFields(form.value),
     })
@@ -516,7 +495,7 @@ const save = () =>
 const post = () =>
   run(async () => {
     const body = { action: 'post', id: form.value.id, channelId: postChannelId.value }
-    showSaved((await callApi(body)).menu)
+    showSaved((await callMenus(body)).menu)
     postChannelId.value = null
     showNotification('Menu posted', 'success')
   })
@@ -526,7 +505,7 @@ const remove = () => {
   const what = messageId ? `"${title}" and its post` : `"${title}"`
   if (!confirm(`Delete ${what}? You can't undo this.`)) return
   run(async () => {
-    await callApi({ action: 'delete', id })
+    await callMenus({ action: 'delete', id })
     menus.value = menus.value.filter(menu => menu.id !== id)
     showNotification('Menu deleted', 'success')
     await showList()
