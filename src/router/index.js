@@ -5,6 +5,7 @@ import Cookies from 'js-cookie'
 const Home = () => import('../views/HomeView.vue')
 const Dashboard = () => import('../views/DashboardView.vue')
 const GuildSettings = () => import('../views/GuildSettingsView.vue')
+const Terms = () => import('../views/TermsView.vue')
 
 const routes = [
   {
@@ -34,11 +35,25 @@ const routes = [
       requiresAuth: true,
     },
   },
+  {
+    path: '/terms',
+    name: 'Terms',
+    component: Terms,
+    meta: {
+      title: 'Terms of service - DestroyerBot',
+      requiresAuth: false,
+    },
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior(to, from, savedPosition) {
+    // The browser scrolls to #commands itself
+    if (to.hash && !savedPosition) return false
+    return { top: 0, ...savedPosition, behavior: 'instant' }
+  },
 })
 
 // Global navigation guard for authentication and page titles

@@ -55,10 +55,11 @@ Every endpoint for a specific guild must authorize with `getManageableGuild(toke
 
 #### 3. Frontend Routing
 
-Vue Router configuration in `src/router/index.js` defines three routes:
+Vue Router configuration in `src/router/index.js` defines four routes:
 - `/` - Home page (public)
 - `/dashboard` - User dashboard (requires authentication)
 - `/guild/:id` - Guild settings page (requires authentication)
+- `/terms` - Terms of service (public)
 
 The frontend is a client-side SPA. Vercel routing in `vercel.json` rewrites all non-API requests to `/index.html` for SPA functionality.
 
@@ -174,6 +175,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `HomeView.vue` - Landing page container
 - `DashboardView.vue` - Authenticated user dashboard
 - `GuildSettingsView.vue` - Guild configuration page with error handling
+- `TermsView.vue` - Terms of service. Update it when stored data, cookies or outside services change
 
 ### Composables (`/src/composables`)
 - `useAuth.js` - Authentication state, login URL and logout
