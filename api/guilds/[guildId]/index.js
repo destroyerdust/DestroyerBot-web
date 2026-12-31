@@ -1,15 +1,14 @@
 /**
  * Guild details and settings endpoint for retrieving server configuration.
  * Fetches guild information with permission verification and returns stored settings from MongoDB.
- * Includes automatic migration of legacy settings formats.
  * @module api/guilds/[guildId]/index
  */
 
-import { corsMiddleware } from '../../lib/cors.js';
-import { requireAuth } from '../../lib/auth.js';
-import { getManageableGuild } from '../../lib/discord.js';
-import { connectToDatabase } from '../../lib/db.js';
-import GuildSettings from '../../../models/GuildSettings.js';
+import { corsMiddleware } from '../../_lib/cors.js';
+import { requireAuth } from '../../_lib/auth.js';
+import { getManageableGuild } from '../../_lib/discord.js';
+import { connectToDatabase } from '../../_lib/db.js';
+import { loadGuildSettings } from '../../_lib/guildSettings.js';
 
 /**
  * Vercel serverless function handler for retrieving guild details and bot settings.
@@ -29,12 +28,6 @@ import GuildSettings from '../../../models/GuildSettings.js';
  * Database Operations:
  * - Connects to MongoDB to fetch GuildSettings document
  * - Returns default settings if guild has no stored configuration
- * - Automatically migrates legacy settings format to new structure
- *
- * Settings Migration:
- * - Converts old welcomeEnabled/welcomeMessage to welcome object
- * - Migrates logDeletes to logs object structure
- * - Saves migrated data automatically
  *
  * Response format:
  * {
@@ -126,68 +119,8 @@ async function handler(req, res) {
       return res.status(status).json({ error });
     }
 
-    // Connect to database and get stored settings
     await connectToDatabase();
-    let guildSettingsDoc = await GuildSettings.findOne({ guildId });
-
-    if (!guildSettingsDoc) {
-      // Return default settings if not found
-      guildSettingsDoc = {
-        prefix: '!',
-        welcomeEnabled: false,
-        welcomeMessage: '',
-        welcome: {
-          enabled: false,
-          channelId: null,
-          message: 'Welcome to the server!'
-        },
-        filterProfanity: false,
-        antiSpam: false,
-        linkFilter: false,
-        logDeletes: false,
-        logMembers: false,
-        logModeration: false,
-        logs: {
-          enabled: false,
-          channelId: null,
-          messageCreate: true,
-          messageDelete: true
-        }
-      };
-    } else {
-      // Migrate old data to new structure if needed
-      let needsMigration = false;
-
-      // Migrate welcome settings
-      if (!guildSettingsDoc.welcome && (guildSettingsDoc.welcomeEnabled !== undefined || guildSettingsDoc.welcomeMessage !== undefined)) {
-        guildSettingsDoc.welcome = {
-          enabled: guildSettingsDoc.welcomeEnabled || false,
-          channelId: null, // Will be set by user
-          message: guildSettingsDoc.welcomeMessage || 'Welcome to the server!'
-        };
-        needsMigration = true;
-      }
-
-      // Migrate log settings
-      if (!guildSettingsDoc.logs) {
-        guildSettingsDoc.logs = {
-          enabled: false,
-          channelId: guildSettingsDoc.logChannelId || null,
-          messageCreate: guildSettingsDoc.logDeletes || false, // Assuming logDeletes was for message events
-          messageDelete: guildSettingsDoc.logDeletes || false
-        };
-        needsMigration = true;
-      } else if (guildSettingsDoc.logs.enabled === undefined) {
-        guildSettingsDoc.logs.enabled = false;
-        needsMigration = true;
-      }
-
-      // Save migrated data
-      if (needsMigration) {
-        await guildSettingsDoc.save();
-        console.log(`✅ Migrated settings for guild ${guildId}`);
-      }
-    }
+    const settings = await loadGuildSettings(guildId);
 
     return res.status(200).json({
       guild: {
@@ -196,7 +129,7 @@ async function handler(req, res) {
         icon: guild.icon,
         owner: guild.owner
       },
-      settings: guildSettingsDoc
+      settings
     });
   } catch (error) {
     console.error('Error fetching guild:', error);

@@ -142,7 +142,7 @@ For production, you'll need to:
 ## File Structure
 ```
 ├── api/                           # Vercel serverless functions
-│   ├── lib/
+│   ├── _lib/
 │   │   └── auth.js                # Authentication helpers
 │   ├── auth/
 │   │   ├── discord.js             # Discord OAuth callback

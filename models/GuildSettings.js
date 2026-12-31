@@ -11,16 +11,11 @@ import mongoose from 'mongoose';
  * Controls which events are logged and where log messages are sent.
  *
  * @typedef {Object} LogSettings
- * @property {boolean} enabled - Whether logging is enabled for this guild
- * @property {string|null} channelId - Discord channel ID where logs are sent
+ * @property {string|null} channelId - Discord channel ID where logs are sent. The bot logs whenever this is set
  * @property {boolean} messageCreate - Log message creation events
  * @property {boolean} messageDelete - Log message deletion events
  */
 const logSettingsSchema = new mongoose.Schema({
-  enabled: {
-    type: Boolean,
-    default: false,
-  },
   channelId: {
     type: String,
     default: null,
@@ -107,35 +102,11 @@ const guildSettingsSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  logs: logSettingsSchema,
-  welcome: welcomeSettingsSchema,
+  logs: { type: logSettingsSchema, default: () => ({}) },
+  welcome: { type: welcomeSettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });
-
-const EDITABLE_FIELDS = [
-  'prefix',
-  'filterProfanity',
-  'antiSpam',
-  'linkFilter',
-  'logMembers',
-  'logModeration',
-  'logs',
-  'welcome',
-];
-
-/**
- * Picks the settings a dashboard user may change from an untrusted request body.
- * Drops everything else, such as guildId and MongoDB update operators.
- *
- * @param {Object} [body] - Parsed request body
- * @returns {Object} The editable settings present in the body
- */
-export function pickEditableSettings(body) {
-  return Object.fromEntries(
-    EDITABLE_FIELDS.filter(field => body?.[field] !== undefined).map(field => [field, body[field]])
-  );
-}
 
 /**
  * Mongoose model for guild settings.

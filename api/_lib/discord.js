@@ -1,7 +1,7 @@
 /**
  * Discord API interaction utilities with MongoDB caching support.
  * Provides helper functions for fetching guild and channel data with rate limit logging.
- * @module api/lib/discord
+ * @module api/_lib/discord
  */
 
 import { createHash } from 'node:crypto';

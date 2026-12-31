@@ -1,79 +1,51 @@
 <template>
   <div class="space-y-2">
-    <!-- Label -->
-    <label v-if="label" class="block text-gray-300 text-sm">{{ label }}</label>
+    <label v-if="label" :for="inputId" class="block text-sm text-soft">{{ label }}</label>
 
-    <!-- Warning Message -->
-    <div v-if="warning" class="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-      <div class="flex items-start gap-2">
-        <svg
-          class="w-5 h-5 text-yellow-500 shrink-0 mt-0.5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
-        <p class="text-yellow-200 text-xs">{{ warning }}</p>
-      </div>
-    </div>
+    <p v-if="warning" class="flex items-start gap-2 text-sm text-accent">
+      <AppIcon name="warning" class="mt-0.5" />
+      {{ warning }}
+    </p>
 
-    <!-- Input Container -->
     <div class="relative">
-      <div class="flex gap-2">
-        <!-- Search Input -->
-        <input
-          v-model="searchQuery"
-          @focus="handleFocus"
-          @blur="handleBlur"
-          @input="showDropdown = true"
-          @keydown.down.prevent="navigateDown"
-          @keydown.up.prevent="navigateUp"
-          @keydown.enter.prevent="selectHighlighted"
-          @keydown.esc="closeDropdown"
-          type="text"
-          :placeholder="placeholder"
-          :disabled="disabled || channels.length === 0"
-          :aria-expanded="showDropdown"
-          :aria-controls="dropdownId"
-          role="combobox"
-          :class="[
-            'flex-1 px-4 py-2 bg-black/40 border border-purple-500/30 rounded-lg text-white placeholder-gray-500',
-            'focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
-            focusBorderClass,
-          ]"
-        />
+      <AppIcon
+        name="hash"
+        class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint"
+      />
+      <input
+        :id="inputId"
+        v-model="searchQuery"
+        @focus="handleFocus"
+        @blur="handleBlur"
+        @input="showDropdown = true"
+        @keydown.down.prevent="navigateDown"
+        @keydown.up.prevent="navigateUp"
+        @keydown.enter.prevent="selectHighlighted"
+        @keydown.esc="closeDropdown"
+        type="text"
+        autocomplete="off"
+        :placeholder="placeholder"
+        :disabled="disabled || channels.length === 0"
+        :aria-expanded="showDropdown"
+        :aria-controls="dropdownId"
+        role="combobox"
+        class="field px-9"
+      />
+      <button
+        v-if="selectedChannel"
+        @click="clearSelection"
+        class="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-soft transition-colors hover:text-ink"
+        aria-label="Clear channel"
+        type="button"
+      >
+        <AppIcon name="x" />
+      </button>
 
-        <!-- Clear Button -->
-        <button
-          v-if="selectedChannel"
-          @click="clearSelection"
-          class="px-3 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 rounded-lg transition-colors"
-          title="Clear selection"
-          type="button"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Dropdown -->
       <div
         v-if="showDropdown && filteredChannels.length > 0"
         :id="dropdownId"
         role="listbox"
-        class="absolute z-10 w-full mt-1 bg-gray-800 border border-purple-500/30 rounded-lg shadow-lg max-h-48 overflow-y-auto"
+        class="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-line bg-raised p-1"
       >
         <button
           v-for="(channel, index) in filteredChannels"
@@ -81,23 +53,21 @@
           @mousedown.prevent="selectChannel(channel)"
           @mouseenter="highlightedIndex = index"
           :class="[
-            'w-full px-4 py-2 text-left text-white transition-colors flex items-center gap-2',
-            highlightedIndex === index ? 'bg-purple-600/30' : 'hover:bg-purple-600/20',
+            'flex h-8 w-full items-center gap-2 rounded px-2 text-left text-sm',
+            highlightedIndex === index && 'bg-[#323235]',
           ]"
           role="option"
           :aria-selected="channel.id === modelValue"
           type="button"
         >
-          <span class="text-gray-400">#</span>
-          <span>{{ channel.name }}</span>
+          <AppIcon name="hash" class="text-soft" />
+          <span class="truncate">{{ channel.name }}</span>
+          <AppIcon v-if="channel.id === modelValue" name="check" class="ml-auto text-accent" />
         </button>
       </div>
     </div>
 
-    <!-- Selected Channel Display -->
-    <p class="text-gray-500 text-xs">
-      {{ selectedChannel ? `Selected: #${selectedChannel.name}` : 'No channel selected' }}
-    </p>
+    <p v-if="!selectedChannel" class="text-xs text-faint">No channel selected</p>
   </div>
 </template>
 
@@ -112,11 +82,11 @@
  *   :channels="channels"
  *   label="Log Channel"
  *   warning="Rate limited by Discord"
- *   focus-border-color="green"
  * />
  */
 import { ref, computed, watch } from 'vue'
 import { DROPDOWN_TIMING } from '@/utils/animations.js'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 /**
  * Component props
@@ -129,9 +99,8 @@ import { DROPDOWN_TIMING } from '@/utils/animations.js'
  * @property {Channel[]} channels - Available channels
  * @property {boolean} [disabled=false] - Disabled state
  * @property {string} [label] - Label text
- * @property {string} [placeholder='Select a channel...'] - Input placeholder
+ * @property {string} [placeholder='Select a channel'] - Input placeholder
  * @property {string} [warning] - Warning message
- * @property {'purple'|'blue'|'green'|'red'} [focusBorderColor='purple'] - Focus border color
  */
 const props = defineProps({
   modelValue: {
@@ -153,16 +122,11 @@ const props = defineProps({
   },
   placeholder: {
     type: String,
-    default: 'Select a channel...',
+    default: 'Select a channel',
   },
   warning: {
     type: String,
     default: undefined,
-  },
-  focusBorderColor: {
-    type: String,
-    default: 'purple',
-    validator: value => ['purple', 'blue', 'green', 'red'].includes(value),
   },
 })
 
@@ -173,19 +137,7 @@ const searchQuery = ref('')
 const showDropdown = ref(false)
 const highlightedIndex = ref(0)
 const dropdownId = `channel-dropdown-${Math.random().toString(36).substr(2, 9)}`
-
-/**
- * Compute focus border color class
- */
-const focusBorderClass = computed(() => {
-  const colors = {
-    purple: 'focus:border-purple-500',
-    blue: 'focus:border-blue-500',
-    green: 'focus:border-green-500',
-    red: 'focus:border-red-500',
-  }
-  return colors[props.focusBorderColor] || colors.purple
-})
+const inputId = `${dropdownId}-input`
 
 /**
  * Get selected channel object
@@ -278,9 +230,7 @@ const clearSelection = () => {
  * Initialize search query with selected channel name
  */
 const initializeSearchQuery = () => {
-  if (selectedChannel.value) {
-    searchQuery.value = selectedChannel.value.name
-  }
+  searchQuery.value = selectedChannel.value?.name ?? ''
 }
 
 // Initialize on mount

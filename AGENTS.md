@@ -14,7 +14,7 @@ This project is architected for Vercel's serverless platform:
 
 - **Frontend**: Vue 3 SPA with Vite build system
 - **Backend**: Vercel Serverless Functions (not Express) located in `/api` directory
-- **Database**: MongoDB with connection caching optimized for serverless (see `api/lib/db.js`)
+- **Database**: MongoDB with connection caching optimized for serverless (see `api/_lib/db.js`)
 - **Authentication**: Cookie-based sessions with Discord OAuth 2.0
 
 **Critical**: The backend uses Vercel serverless functions, not traditional Express routes. Each file in `/api` exports a default handler function.
@@ -23,7 +23,7 @@ This project is architected for Vercel's serverless platform:
 
 #### 1. Serverless Connection Caching
 
-MongoDB connections are cached globally to prevent connection exhaustion in serverless environments. The pattern in `api/lib/db.js`:
+MongoDB connections are cached globally to prevent connection exhaustion in serverless environments. The pattern in `api/_lib/db.js`:
 
 ```javascript
 let cachedConnection = null;
@@ -40,18 +40,18 @@ Always use `connectToDatabase()` before database operations in serverless functi
 
 #### 2. Session Management
 
-Authentication uses two cookies (see `api/lib/auth.js`):
+Authentication uses two cookies (see `api/_lib/auth.js`):
 - `discord_user`: User information for display in the frontend. Clients can forge it, so the server must never trust it
 - `discord_token` (HttpOnly): Discord OAuth access token, the only credential the server accepts
 
-Session helpers in `api/lib/auth.js`:
+Session helpers in `api/_lib/auth.js`:
 - `requireAuth(req)` - Throws if not authenticated, returns `{ token }`
 - `setAuthCookies(res, userInfo, accessToken)` - Sets all auth cookies
 - `clearAuthCookies(res)` - Clears all auth cookies
 
 All auth cookies are `Secure`. Chrome, Edge and Firefox accept them on `http://localhost`, but Safari does not. Redirects after login and logout must stay relative.
 
-Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/lib/discord.js`.
+Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/_lib/discord.js`.
 
 #### 3. Frontend Routing
 
@@ -140,27 +140,33 @@ All serverless functions are in `/api`:
 ### Utility
 - `GET /api/health` - Health check endpoint
 
-### Shared Utilities (`/api/lib`)
+### Shared Utilities (`/api/_lib`)
+Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
+- `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
 
 ## Frontend Structure
 
 ### Components (`/src/components`)
 
 #### Home Components (`/src/components/home/`)
-- `Hero.vue` - Hero section with Discord login button
+- `Hero.vue` - Site header, headline and Discord login button
+- `ModLogPreview.vue` - Sample #mod-logs channel shown in the hero
 - `AboutBot.vue` - Bot description and features
 - `Features.vue` - Feature highlights
 - `Documentation.vue` - Complete command documentation with search and categorized commands
 - `Footer.vue` - Footer section
 
 #### UI Components (`/src/components/ui/`)
-- `ToggleSwitch.vue` - Reusable toggle switch with variants
+- `ToggleSwitch.vue` - Reusable toggle switch
 - `ChannelSelector.vue` - Discord channel selector dropdown
-- `SettingCard.vue` - Card container for settings sections
+- `SettingCard.vue` - Settings section with title, description and controls
+- `AppHeader.vue` - Top bar for signed-in pages
+- `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
+- `GuildIcon.vue` - Discord server icon with letter fallback
 - `CommandShowcase.vue` - Command display with copy functionality
 
 ### Views (`/src/views`)
@@ -187,7 +193,7 @@ All serverless functions are in `/api`:
 
 ### Discord OAuth Flow
 
-1. User clicks "Login with Discord" in `Hero.vue`
+1. User clicks "Log in with Discord" in `Hero.vue`
 2. `/api/auth/login` sets the `oauth_state` cookie and redirects to the Discord authorization URL
 3. Discord redirects to `/api/auth/discord` with authorization code
 4. Backend exchanges code for access token, fetches user data
@@ -265,8 +271,8 @@ Available constants:
 1. Create new file in `/api` directory (e.g., `/api/example.js`)
 2. Export default handler function:
 ```javascript
-import { connectToDatabase } from './lib/db.js';
-import { requireAuth } from './lib/auth.js';
+import { connectToDatabase } from './_lib/db.js';
+import { requireAuth } from './_lib/auth.js';
 
 export default async function handler(req, res) {
   // Authenticate if needed
@@ -288,7 +294,7 @@ export default async function handler(req, res) {
 
 ### Working with Discord API
 
-Use helpers from `/api/lib/discord.js` for Discord API interactions. The `BOT_TOKEN` environment variable is available for bot-authenticated requests.
+Use helpers from `/api/_lib/discord.js` for Discord API interactions. The `BOT_TOKEN` environment variable is available for bot-authenticated requests.
 
 ## Tech Stack Summary
 

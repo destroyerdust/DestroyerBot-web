@@ -1,7 +1,7 @@
 /**
  * CORS (Cross-Origin Resource Sharing) utilities for Vercel serverless functions.
  * Handles CORS headers and preflight requests for cross-origin API access.
- * @module api/lib/cors
+ * @module api/_lib/cors
  */
 
 /**

@@ -3,8 +3,8 @@
  * @module api/auth/logout
  */
 
-import { corsMiddleware } from '../lib/cors.js';
-import { clearAuthCookies } from '../lib/auth.js';
+import { corsMiddleware } from '../_lib/cors.js';
+import { clearAuthCookies } from '../_lib/auth.js';
 
 /**
  * Vercel serverless function handler for user logout.
