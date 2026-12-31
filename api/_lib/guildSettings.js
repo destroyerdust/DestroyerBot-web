@@ -36,6 +36,13 @@ const EDITABLE_FIELDS = [
   'leveling.rewards',
   'leveling.rewardMode',
   'leveling.maxLevel',
+  'birthday.enabled',
+  'birthday.channelId',
+  'birthday.message',
+  'birthday.hour',
+  'birthday.timezone',
+  'birthday.roleId',
+  'birthday.showAge',
 ];
 
 /**
@@ -60,7 +67,8 @@ export async function loadGuildSettings(guildId) {
 
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
- * Autorole changes must pass checkAutorole first, and leveling changes checkLeveling.
+ * Autorole changes must pass checkAutorole first, leveling changes checkLeveling and birthday
+ * changes checkBirthday.
  * Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *

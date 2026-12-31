@@ -183,6 +183,53 @@ const levelingSettingsSchema = new mongoose.Schema({
 }, { _id: false })
 
 /**
+ * Subdocument schema for birthday settings. The bot has the same fields and limits.
+ *
+ * @typedef {Object} BirthdaySettings
+ * @property {boolean} enabled - Whether the bot posts birthdays
+ * @property {string|null} channelId - Discord channel ID where the posts go
+ * @property {string} message - The post (supports {users} and {guild})
+ * @property {number} hour - Hour of the post in the timezone, 0 to 23
+ * @property {string} timezone - Timezone name, such as America/New_York
+ * @property {string|null} roleId - Role that members have for 24 hours
+ * @property {boolean} showAge - Whether the ages of members who allow it are shown
+ */
+const birthdaySettingsSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false,
+  },
+  channelId: {
+    type: String,
+    default: null,
+  },
+  message: {
+    type: String,
+    default: 'Happy birthday {users}!',
+    trim: true,
+    maxlength: 1000,
+  },
+  hour: {
+    type: Number,
+    default: 9,
+    min: 0,
+    max: 23,
+  },
+  timezone: {
+    type: String,
+    default: 'America/New_York',
+  },
+  roleId: {
+    type: String,
+    default: null,
+  },
+  showAge: {
+    type: Boolean,
+    default: true,
+  },
+}, { _id: false })
+
+/**
  * Main schema for guild bot settings.
  * Stores all configuration options for a Discord guild's bot behavior.
  *
@@ -198,6 +245,7 @@ const levelingSettingsSchema = new mongoose.Schema({
  * @property {WelcomeSettings} welcome - Welcome message configuration subdocument
  * @property {AutoroleSettings} autorole - Autorole configuration subdocument
  * @property {LevelingSettings} leveling - Leveling configuration subdocument
+ * @property {BirthdaySettings} birthday - Birthday configuration subdocument
  * @property {Date} createdAt - Document creation timestamp (auto-generated)
  * @property {Date} updatedAt - Document last update timestamp (auto-generated)
  */
@@ -236,6 +284,7 @@ const guildSettingsSchema = new mongoose.Schema({
   welcome: { type: welcomeSettingsSchema, default: () => ({}) },
   autorole: { type: autoroleSettingsSchema, default: () => ({}) },
   leveling: { type: levelingSettingsSchema, default: () => ({}) },
+  birthday: { type: birthdaySettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });

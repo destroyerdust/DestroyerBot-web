@@ -5,6 +5,7 @@
 import { connectToDatabase } from '../_lib/db.js';
 import { saveGuildSettings } from '../_lib/guildSettings.js';
 import { checkAutorole } from '../_lib/autorole.js';
+import { checkBirthday } from '../_lib/birthday.js';
 import { checkLeveling } from '../_lib/leveling.js';
 import { UserError } from '../_lib/userError.js';
 
@@ -33,6 +34,14 @@ import { UserError } from '../_lib/userError.js';
  *   - rewards: { level: number, roleId: string }[] - Up to 25, one per level, levels 1 to 500
  *   - rewardMode: 'keepAll'|'highestOnly'
  *   - maxLevel: number - 1 to 838
+ * - birthday: object, only the fields that changed
+ *   - enabled: boolean - Needs a channel
+ *   - channelId: string|null
+ *   - message: string - Up to 1000 characters
+ *   - hour: number - 0 to 23
+ *   - timezone: string - A name such as 'America/New_York'
+ *   - roleId: string|null
+ *   - showAge: boolean
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -41,15 +50,16 @@ import { UserError } from '../_lib/userError.js';
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole or leveling setting is not allowed, 502 Discord could not
- * confirm newly added autorole or reward roles
+ * Error Responses: 400 an autorole, leveling or birthday setting is not allowed, 502 Discord could
+ * not confirm newly added roles
  */
 export async function saveSettings(req, { token, guildId }) {
   await connectToDatabase();
 
   const problem =
     (await checkAutorole(token, guildId, req.body?.autorole)) ??
-    (await checkLeveling(token, guildId, req.body?.leveling));
+    (await checkLeveling(token, guildId, req.body?.leveling)) ??
+    (await checkBirthday(token, guildId, req.body?.birthday));
 
   if (problem) throw new UserError(problem.error, problem.status);
 
