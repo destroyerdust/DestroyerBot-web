@@ -12,7 +12,7 @@ import {
   getCachedUserGuilds,
   getManageableGuild,
 } from './api/lib/discord.js';
-import GuildSettings, { pickEditableSettings } from './models/GuildSettings.js';
+import { loadGuildSettings, saveGuildSettings } from './api/lib/guildSettings.js';
 
 // Load environment variables
 dotenv.config({ path: '.env.local' });
@@ -78,67 +78,7 @@ app.get('/api/guilds/:id', async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    // Get stored settings from database or return defaults
-    let guildSettingsDoc = await GuildSettings.findOne({ guildId: id });
-
-    if (!guildSettingsDoc) {
-      // Return default settings if not found
-      guildSettingsDoc = {
-        prefix: '!',
-        welcomeEnabled: false,
-        welcomeMessage: '',
-        welcome: {
-          enabled: false,
-          channelId: null,
-          message: 'Welcome to the server!'
-        },
-        filterProfanity: false,
-        antiSpam: false,
-        linkFilter: false,
-        logDeletes: false,
-        logMembers: false,
-        logModeration: false,
-        logs: {
-          enabled: false,
-          channelId: null,
-          messageCreate: true,
-          messageDelete: true
-        }
-      };
-    } else {
-      // Migrate old data to new structure if needed
-      let needsMigration = false;
-
-      // Migrate welcome settings
-      if (!guildSettingsDoc.welcome && (guildSettingsDoc.welcomeEnabled !== undefined || guildSettingsDoc.welcomeMessage !== undefined)) {
-        guildSettingsDoc.welcome = {
-          enabled: guildSettingsDoc.welcomeEnabled || false,
-          channelId: null, // Will be set by user
-          message: guildSettingsDoc.welcomeMessage || 'Welcome to the server!'
-        };
-        needsMigration = true;
-      }
-
-      // Migrate log settings
-      if (!guildSettingsDoc.logs) {
-        guildSettingsDoc.logs = {
-          enabled: false,
-          channelId: guildSettingsDoc.logChannelId || null,
-          messageCreate: guildSettingsDoc.logDeletes || false, // Assuming logDeletes was for message events
-          messageDelete: guildSettingsDoc.logDeletes || false
-        };
-        needsMigration = true;
-      } else if (guildSettingsDoc.logs.enabled === undefined) {
-        guildSettingsDoc.logs.enabled = false;
-        needsMigration = true;
-      }
-
-      // Save migrated data
-      if (needsMigration) {
-        await guildSettingsDoc.save();
-        console.log(`✅ Migrated settings for guild ${id}`);
-      }
-    }
+    const settings = await loadGuildSettings(id);
 
     return res.status(200).json({ 
       guild: {
@@ -147,7 +87,7 @@ app.get('/api/guilds/:id', async (req, res) => {
         icon: guild.icon,
         owner: guild.owner
       },
-      settings: guildSettingsDoc
+      settings
     });
   } catch (error) {
     console.error('Error fetching guild:', error);
@@ -204,18 +144,9 @@ app.post('/api/guilds/:id/settings', async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    // Save settings to database (upsert: create if doesn't exist, update if exists)
-    const updatedSettings = await GuildSettings.findOneAndUpdate(
-      { guildId: id },
-      { $set: pickEditableSettings(req.body) },
-      { 
-        new: true,
-        upsert: true,
-        runValidators: true
-      }
-    );
+    const settings = await saveGuildSettings(id, req.body);
 
-    return res.status(200).json({ success: true, settings: updatedSettings });
+    return res.status(200).json({ success: true, settings });
   } catch (error) {
     console.error('Error saving guild settings:', error);
     return res.status(500).json({ error: 'Internal server error' });

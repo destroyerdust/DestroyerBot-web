@@ -30,24 +30,22 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 ## Features
 
 ### Public Website
-- Hero section with animated gradient background
-- **Discord OAuth Login** - "Login with Discord" button initiates authentication
+- Hero with a sample `#mod-logs` channel showing what the bot posts
+- **Discord OAuth Login** - "Log in with Discord" button initiates authentication
 - Bot description and technical details (Discord.js v14, Node.js)
-- Interactive command showcase with tabbed categories:
-  - Utility: `/ping`, `/user-info`, `/server`, `/weather`
-  - Gaming: `/rio character/guild realm`, `/pokemon search/random`
-  - Administrator: `/kick`, `/setcommandrole`, `/listpermissions`
+- Searchable command list with category filters and subcategory headings:
+  - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/permission`, `/togglecommand`
+  - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
+  - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
-- Responsive design with dark theme and glassmorphism effects
-- Modern UI using gradients, cards, and hover animations
-- Quick stats and social links
+- Responsive dark theme
 
 ### User Dashboard
 - **Discord Authentication** - Secure OAuth 2.0 login flow
 - **User Profile Display** - Shows Discord avatar, username, email, and user ID
-- **Dashboard Stats** - Displays server count, commands used, and premium status
+- **Server List** - Counts the servers you can manage and shows whether you are the owner or a manager
 - **Guild Management** - View and configure settings for servers where you have admin permissions
-- **Quick Actions** - Add bot to server and manage server settings
 - **Session Management** - Cookie-based authentication with 7-day expiration
 - **Logout Functionality** - Secure session termination with error handling and loading states
 

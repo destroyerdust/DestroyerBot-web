@@ -1,0 +1,65 @@
+/**
+ * Reads and writes guild settings in the collection the bot also uses.
+ * @module api/lib/guildSettings
+ */
+
+import GuildSettings from '../../models/GuildSettings.js';
+
+const EDITABLE_FIELDS = [
+  'prefix',
+  'filterProfanity',
+  'antiSpam',
+  'linkFilter',
+  'logMembers',
+  'logModeration',
+  'welcome.enabled',
+  'welcome.channelId',
+  'welcome.message',
+  'logs.channelId',
+  'logs.messageCreate',
+  'logs.messageDelete',
+];
+
+/**
+ * The bot logs whenever a log channel is set, so `logs.enabled` is derived from it and never stored.
+ */
+function toResponse(doc) {
+  const settings = doc.toObject();
+  settings.logs.enabled = Boolean(settings.logs.channelId);
+  return settings;
+}
+
+/**
+ * Loads a guild's settings, or the defaults when it has none. Never writes.
+ *
+ * @param {string} guildId - Discord guild (server) ID
+ * @returns {Promise<Object>} Settings, including the derived `logs.enabled`
+ */
+export async function loadGuildSettings(guildId) {
+  const doc = await GuildSettings.findOne({ guildId });
+  return toResponse(doc ?? new GuildSettings({ guildId }));
+}
+
+/**
+ * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
+ * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
+ *
+ * @param {string} guildId - Discord guild (server) ID
+ * @param {Object} body - Settings as sent by the dashboard
+ * @returns {Promise<Object>} The settings after the save
+ */
+export async function saveGuildSettings(guildId, body) {
+  const update = {};
+  for (const path of EDITABLE_FIELDS) {
+    const value = path.split('.').reduce((part, key) => part?.[key], body);
+    if (value !== undefined) update[path] = value;
+  }
+  if (body?.logs?.enabled === false) update['logs.channelId'] = null;
+
+  const doc = await GuildSettings.findOneAndUpdate(
+    { guildId },
+    { $set: update },
+    { returnDocument: 'after', upsert: true, runValidators: true }
+  );
+  return toResponse(doc);
+}

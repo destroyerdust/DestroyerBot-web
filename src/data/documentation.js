@@ -1,49 +1,50 @@
 /**
  * Command categories for comprehensive documentation
- * Each category includes ID, display name, and emoji icon
+ * Each category includes ID and display name
  */
 export const COMMAND_CATEGORIES = [
-  { id: 'all', name: 'All Commands', icon: '📋' },
-  { id: 'utility', name: 'Utility', icon: '🛠️' },
-  { id: 'moderation', name: 'Moderation', icon: '🛡️' },
-  { id: 'admin', name: 'Admin', icon: '👑' },
-  { id: 'games', name: 'Games', icon: '🎮' },
-  { id: 'pokemon', name: 'Pokemon', icon: '🐾' },
-  { id: 'weather', name: 'Weather', icon: '🌤️' },
-  { id: 'hardware', name: 'Hardware', icon: '⚙️' },
+  { id: 'all', name: 'All' },
+  { id: 'server', name: 'Server info' },
+  { id: 'management', name: 'Management' },
+  { id: 'games', name: 'Games' },
+  { id: 'utility', name: 'Utility' },
 ]
 
 /**
  * Complete command documentation with detailed parameters and examples
- * Each command includes name, category, description, parameters, examples, and permissions
+ * Each command includes name, category, subcategory, description, parameters, examples, and permissions
+ * Keep commands of one subcategory next to each other, the page starts a heading when it changes
+ * Commands with subcommands list those as parameters
+ * /3d-print-status is left out on purpose, it only works for the bot owner
+ * Source of truth: the command definitions in https://github.com/destroyerdust/DestroyerBot
  */
 export const COMMAND_DOCUMENTATION = [
-  // Utility Commands
-  {
-    name: 'help',
-    category: 'utility',
-    description: 'Display comprehensive information about all available bot commands',
-    parameters: [],
-    examples: ['/help'],
-  },
-  {
-    name: 'ping',
-    category: 'utility',
-    description: "Check the bot's response time and latency",
-    parameters: [],
-    examples: ['/ping'],
-  },
+  // Server info: Server and channels
   {
     name: 'server-info',
-    category: 'utility',
+    category: 'server',
+    subcategory: 'Server and channels',
     description:
       'Display comprehensive information about this server including member count, channels, roles, and features',
     parameters: [],
     examples: ['/server-info'],
   },
   {
+    name: 'channel-info',
+    category: 'server',
+    subcategory: 'Server and channels',
+    description: 'Display information about a specific channel',
+    parameters: [
+      { name: 'channel', description: 'Channel to get info about (optional)', required: false },
+    ],
+    examples: ['/channel-info', '/channel-info #general'],
+  },
+
+  // Server info: Members
+  {
     name: 'user-info',
-    category: 'utility',
+    category: 'server',
+    subcategory: 'Members',
     description: 'Display detailed information about yourself or another user',
     parameters: [
       { name: 'user', description: 'User to get info about (optional)', required: false },
@@ -52,219 +53,239 @@ export const COMMAND_DOCUMENTATION = [
   },
   {
     name: 'avatar-info',
-    category: 'utility',
+    category: 'server',
+    subcategory: 'Members',
     description: "Get information about a user's avatar and profile picture",
     parameters: [
       { name: 'user', description: 'User to get avatar info for (optional)', required: false },
     ],
     examples: ['/avatar-info', '/avatar-info @username'],
   },
-  {
-    name: 'channel-info',
-    category: 'utility',
-    description: 'Display information about a specific channel',
-    parameters: [
-      { name: 'channel', description: 'Channel to get info about (optional)', required: false },
-    ],
-    examples: ['/channel-info', '/channel-info #general'],
-  },
+
+  // Server info: Roles
   {
     name: 'role-info',
-    category: 'utility',
+    category: 'server',
+    subcategory: 'Roles',
     description: 'Get detailed information about a specific role',
     parameters: [{ name: 'role', description: 'Role to get info about', required: true }],
     examples: ['/role-info @Moderator'],
   },
   {
     name: 'role-list',
-    category: 'utility',
+    category: 'server',
+    subcategory: 'Roles',
     description: 'List all roles in the server with their permissions',
     parameters: [],
     examples: ['/role-list'],
   },
+
+  // Management: Members and messages
+  {
+    name: 'kick',
+    category: 'management',
+    subcategory: 'Members and messages',
+    description: 'Pretend to kick a member. Nobody is actually removed',
+    parameters: [{ name: 'target', description: 'Member to pretend to kick', required: true }],
+    examples: ['/kick @user'],
+    permissions: 'Server owner, or an allowed role',
+  },
+  {
+    name: 'setnick',
+    category: 'management',
+    subcategory: 'Members and messages',
+    description: "Change a member's nickname in the server",
+    parameters: [
+      { name: 'user', description: 'Member whose nickname to change', required: true },
+      { name: 'nickname', description: 'New nickname (leave empty to reset)', required: false },
+    ],
+    examples: ['/setnick @user CoolName', '/setnick @user'],
+    permissions: 'Manage Nicknames, plus an allowed role',
+  },
+  {
+    name: 'clean',
+    category: 'management',
+    subcategory: 'Members and messages',
+    description: "Delete the bot's own messages from the current channel",
+    parameters: [
+      {
+        name: 'count',
+        description: 'Number of bot messages to delete, 1 to 100 (default 10)',
+        required: false,
+      },
+    ],
+    examples: ['/clean', '/clean 25'],
+    permissions: 'Manage Messages, plus an allowed role',
+  },
+
+  // Management: Logs and welcome
+  {
+    name: 'log',
+    category: 'management',
+    subcategory: 'Logs and welcome',
+    description: 'Choose where activity is logged and which events are included',
+    parameters: [
+      { name: 'channel set', description: 'Set the channel used for logging' },
+      { name: 'channel status', description: 'Show the configured log channel' },
+      { name: 'events enable', description: 'Start logging an event' },
+      { name: 'events disable', description: 'Stop logging an event' },
+      { name: 'events status', description: 'Show which events are logged' },
+      { name: 'test', description: 'Send a test log' },
+    ],
+    examples: ['/log channel set #mod-logs', '/log events status', '/log test'],
+    permissions: 'Manage Server permission',
+  },
+  {
+    name: 'welcome',
+    category: 'management',
+    subcategory: 'Logs and welcome',
+    description: 'Set up the message new members get when they join',
+    parameters: [
+      { name: 'channel set', description: 'Set the welcome channel' },
+      { name: 'channel status', description: 'Show the configured welcome channel' },
+      {
+        name: 'message set',
+        description: 'Set the message. Fills in {user}, {username} and {guild}',
+      },
+      { name: 'message show', description: 'Show the current welcome message' },
+      { name: 'toggle', description: 'Turn welcome messages on or off' },
+      { name: 'status', description: 'Show the whole welcome setup' },
+      { name: 'test', description: 'Send a test welcome' },
+    ],
+    examples: ['/welcome channel set #welcome', '/welcome message set Welcome {user} to {guild}'],
+    permissions: 'Manage Server permission',
+  },
+
+  // Management: Command access
+  {
+    name: 'permission',
+    category: 'management',
+    subcategory: 'Command access',
+    description: 'Choose which roles can use a command',
+    parameters: [
+      { name: 'list', description: 'List all command role permissions for this server' },
+      { name: 'set', description: 'Allow a role to use a command' },
+      { name: 'remove', description: 'Remove a role from a command' },
+      { name: 'reset', description: 'Reset all command role permissions to defaults' },
+    ],
+    examples: ['/permission set clean @Moderator', '/permission list'],
+    permissions: 'Manage Server permission',
+  },
+  {
+    name: 'togglecommand',
+    category: 'management',
+    subcategory: 'Command access',
+    description: 'Switch a command on or off for this server',
+    parameters: [
+      { name: 'enable', description: 'Enable a command' },
+      { name: 'disable', description: 'Disable a command' },
+      { name: 'status', description: 'Check whether a command is enabled' },
+    ],
+    examples: ['/togglecommand disable weather', '/togglecommand status weather'],
+    permissions: 'Manage Server permission',
+  },
+
+  // Games: World of Warcraft
+  {
+    name: 'rio',
+    category: 'games',
+    subcategory: 'World of Warcraft',
+    description: 'Get World of Warcraft character and guild information from Raider.IO',
+    parameters: [
+      { name: 'character', description: 'Mythic+ scores and gear, by realm, name and region' },
+      { name: 'guild', description: 'Raid progress and rankings, by realm, name and region' },
+      { name: 'affixes', description: "This week's Mythic+ dungeon affixes" },
+    ],
+    examples: ['/rio character Area 52 Rook', '/rio affixes'],
+  },
+  {
+    name: 'wow',
+    category: 'games',
+    subcategory: 'World of Warcraft',
+    description: 'Check World of Warcraft realm status and WoW Token prices',
+    parameters: [
+      { name: 'realm', description: 'Realm status and connected realms' },
+      { name: 'token', description: 'Current WoW Token price, by region and game version' },
+    ],
+    examples: ['/wow realm Illidan', '/wow token'],
+  },
+
+  // Games: Cards and dice
+  {
+    name: 'pokemon',
+    category: 'games',
+    subcategory: 'Cards and dice',
+    description: 'Search Pokemon Trading Card Game cards, sets and series',
+    parameters: [
+      { name: 'search', description: 'Find a card by name' },
+      { name: 'random', description: 'Get a random card' },
+      { name: 'latest', description: 'Show the most recent set' },
+      { name: 'series', description: 'Get information about a series' },
+    ],
+    examples: ['/pokemon search Charizard', '/pokemon latest'],
+  },
+  {
+    name: 'archidekt',
+    category: 'games',
+    subcategory: 'Cards and dice',
+    description: 'Look up Archidekt decks and search them for cards',
+    parameters: [
+      { name: 'deck', description: 'Get a quick summary of a deck' },
+      { name: 'search', description: 'Search for a card in a deck' },
+      { name: 'link', description: 'Link a deck to your Discord user, with an optional alias' },
+      { name: 'unlink', description: 'Remove a linked deck' },
+      { name: 'default', description: 'Show or set your default deck' },
+      { name: 'list', description: 'List your linked decks' },
+    ],
+    examples: ['/archidekt search Sol Ring', '/archidekt list'],
+  },
+  {
+    name: 'roll',
+    category: 'games',
+    subcategory: 'Cards and dice',
+    description: 'Roll up to ten dice at once',
+    parameters: [
+      {
+        name: 'size',
+        description: 'd4, d6, d8, d10, d12, d20 or d100 (default d6)',
+        required: false,
+      },
+      { name: 'count', description: 'Number of dice, 1 to 10 (default 1)', required: false },
+    ],
+    examples: ['/roll', '/roll d20 2'],
+  },
+
+  // Utility: Bot
+  {
+    name: 'help',
+    category: 'utility',
+    subcategory: 'Bot',
+    description: 'Display comprehensive information about all available bot commands',
+    parameters: [],
+    examples: ['/help'],
+  },
+  {
+    name: 'ping',
+    category: 'utility',
+    subcategory: 'Bot',
+    description: 'Check that the bot is awake. It answers Pong!',
+    parameters: [],
+    examples: ['/ping'],
+  },
   {
     name: 'bot-stats',
     category: 'utility',
+    subcategory: 'Bot',
     description: 'Display bot statistics including uptime, memory usage, and server count',
     parameters: [],
     examples: ['/bot-stats'],
   },
-  {
-    name: 'clean',
-    category: 'utility',
-    description: 'Delete a specified number of messages from the current channel',
-    parameters: [
-      { name: 'amount', description: 'Number of messages to delete (1-100)', required: true },
-    ],
-    examples: ['/clean 10'],
-    permissions: 'Manage Messages permission',
-  },
 
-  // Moderation Commands
-  {
-    name: 'kick',
-    category: 'moderation',
-    description: 'Remove a member from the server',
-    parameters: [
-      { name: 'member', description: 'Member to kick', required: true },
-      { name: 'reason', description: 'Reason for kicking (optional)', required: false },
-    ],
-    examples: ['/kick @user', '/kick @user Spamming'],
-    permissions: 'Kick Members permission',
-  },
-  {
-    name: 'setnick',
-    category: 'moderation',
-    description: "Change a member's nickname in the server",
-    parameters: [
-      { name: 'member', description: 'Member whose nickname to change', required: true },
-      { name: 'nickname', description: 'New nickname (leave empty to reset)', required: false },
-    ],
-    examples: ['/setnick @user CoolName', '/setnick @user'],
-    permissions: 'Manage Nicknames permission',
-  },
-
-  // Admin Commands
-  {
-    name: 'setwelcomemessage',
-    category: 'admin',
-    description: 'Set the welcome message for new members joining the server',
-    parameters: [
-      {
-        name: 'message',
-        description: 'Welcome message with placeholders {user}, {username}, {guild}',
-        required: true,
-      },
-    ],
-    examples: ['/setwelcomemessage Welcome {user} to {guild}!'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'setwelcomechannel',
-    category: 'admin',
-    description: 'Set the channel where welcome messages will be sent',
-    parameters: [{ name: 'channel', description: 'Channel for welcome messages', required: true }],
-    examples: ['/setwelcomechannel #welcome'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'togglewelcome',
-    category: 'admin',
-    description: 'Enable or disable welcome messages for new members',
-    parameters: [],
-    examples: ['/togglewelcome'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'setlogchannel',
-    category: 'admin',
-    description: 'Set the channel where moderation logs will be sent',
-    parameters: [
-      { name: 'channel', description: 'Channel for logging moderation actions', required: true },
-    ],
-    examples: ['/setlogchannel #mod-logs'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'logsettings',
-    category: 'admin',
-    description: 'View current logging settings and configured channels',
-    parameters: [],
-    examples: ['/logsettings'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'setcommandrole',
-    category: 'admin',
-    description: 'Restrict a command to users with a specific role',
-    parameters: [
-      { name: 'command', description: 'Command to restrict', required: true },
-      { name: 'role', description: 'Role required to use the command', required: true },
-    ],
-    examples: ['/setcommandrole kick @Moderator'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'removecommandrole',
-    category: 'admin',
-    description: 'Remove role restrictions from a command',
-    parameters: [
-      { name: 'command', description: 'Command to remove restrictions from', required: true },
-    ],
-    examples: ['/removecommandrole kick'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'listpermissions',
-    category: 'admin',
-    description: 'View all configured command permissions and role restrictions',
-    parameters: [],
-    examples: ['/listpermissions'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'togglecommand',
-    category: 'admin',
-    description: 'Enable or disable a specific command in the server',
-    parameters: [{ name: 'command', description: 'Command to toggle', required: true }],
-    examples: ['/togglecommand weather'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'resetpermissions',
-    category: 'admin',
-    description: 'Reset all command permissions to default settings',
-    parameters: [],
-    examples: ['/resetpermissions'],
-    permissions: 'Manage Guild permission',
-  },
-
-  // Games Commands
-  {
-    name: 'rio',
-    category: 'games',
-    description: 'Get World of Warcraft character and guild information from Raider.IO',
-    parameters: [
-      { name: 'subcommand', description: 'character, guild, or affixes', required: true },
-      {
-        name: 'realm',
-        description: 'Character/guild realm (for character/guild subcommands)',
-        required: false,
-      },
-      {
-        name: 'name',
-        description: 'Character/guild name (for character/guild subcommands)',
-        required: false,
-      },
-      { name: 'region', description: 'Region (us, eu, kr, tw, cn)', required: false },
-    ],
-    examples: [
-      '/rio character realm "Area 52" name "CharacterName"',
-      '/rio guild realm "Area 52" name "GuildName"',
-      '/rio affixes',
-    ],
-  },
-
-  // Pokemon Commands
-  {
-    name: 'pokemon',
-    category: 'pokemon',
-    description: 'Search Pokemon Trading Card Game database',
-    parameters: [
-      { name: 'subcommand', description: 'search or random', required: true },
-      {
-        name: 'query',
-        description: 'Card name to search for (for search subcommand)',
-        required: false,
-      },
-    ],
-    examples: ['/pokemon search Charizard', '/pokemon random'],
-  },
-
-  // Weather Commands
+  // Utility: Weather
   {
     name: 'weather',
-    category: 'weather',
+    category: 'utility',
+    subcategory: 'Weather',
     description: 'Get current weather conditions for any location worldwide',
     parameters: [
       {
@@ -274,20 +295,10 @@ export const COMMAND_DOCUMENTATION = [
       },
       {
         name: 'units',
-        description: 'Temperature units (Celsius, Fahrenheit, Canadian)',
+        description: 'Celsius, Fahrenheit or Canadian (default Fahrenheit)',
         required: false,
       },
     ],
     examples: ['/weather New York', '/weather "London, UK" units Celsius'],
-  },
-
-  // Hardware Commands
-  {
-    name: '3d-print-status',
-    category: 'hardware',
-    description: 'Check the status of 3D printers (bot owner only)',
-    parameters: [],
-    examples: ['/3d-print-status'],
-    permissions: 'Bot Owner only',
   },
 ]

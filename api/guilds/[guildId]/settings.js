@@ -8,7 +8,7 @@ import { corsMiddleware } from '../../lib/cors.js';
 import { requireAuth } from '../../lib/auth.js';
 import { getManageableGuild } from '../../lib/discord.js';
 import { connectToDatabase } from '../../lib/db.js';
-import GuildSettings, { pickEditableSettings } from '../../../models/GuildSettings.js';
+import { saveGuildSettings } from '../../lib/guildSettings.js';
 
 /**
  * Vercel serverless function handler for updating guild bot settings.
@@ -29,7 +29,7 @@ import GuildSettings, { pickEditableSettings } from '../../../models/GuildSettin
  *   - channelId: string|null
  *   - message: string
  * - logs: object
- *   - enabled: boolean
+ *   - enabled: boolean (not stored, false clears channelId)
  *   - channelId: string|null
  *   - messageCreate: boolean
  *   - messageDelete: boolean
@@ -134,18 +134,9 @@ async function handler(req, res) {
     // Connect to database and save settings
     await connectToDatabase();
 
-    // Save settings to database (upsert: create if doesn't exist, update if exists)
-    const updatedSettings = await GuildSettings.findOneAndUpdate(
-      { guildId },
-      { $set: pickEditableSettings(req.body) },
-      {
-        new: true,
-        upsert: true,
-        runValidators: true
-      }
-    );
+    const settings = await saveGuildSettings(guildId, req.body);
 
-    return res.status(200).json({ success: true, settings: updatedSettings });
+    return res.status(200).json({ success: true, settings });
   } catch (error) {
     console.error('Error saving guild settings:', error);
 

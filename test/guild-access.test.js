@@ -28,11 +28,12 @@ function fakeCollection(model) {
       typeof want === 'object' ? doc[key] > want.$gt : doc[key] === want
     )
   const find = (filter) => docs.find((doc) => matches(doc, filter)) ?? null
-  mock.method(model, 'findOne', async (filter) => find(filter))
+  const read = (doc) => doc && new model(doc)
+  mock.method(model, 'findOne', async (filter) => read(find(filter)))
   mock.method(model, 'findOneAndUpdate', async (filter, update) => {
     let doc = find(filter)
     if (!doc) docs.push((doc = { ...filter }))
-    return Object.assign(doc, update.$set ?? update)
+    return read(Object.assign(doc, update.$set ?? update))
   })
   return docs
 }
