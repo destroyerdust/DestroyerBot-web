@@ -3,22 +3,25 @@
  * @module api/_lib/autorole
  */
 
-import { logDiscordAPICall, logDiscordAPIResponse } from './discord.js';
+import { logDiscordAPICall, logDiscordAPIResponse, retryWhenLimited } from './discord.js';
 import { loadGuildSettings } from './guildSettings.js';
 
 const MAX_ROLES = 5;
 const MAX_DELAY_MINUTES = 7 * 24 * 60;
 const MANAGE_ROLES_OR_ADMINISTRATOR = 0x10000000n | 0x8n;
 
-async function getFromDiscord(path, authorization) {
-  logDiscordAPICall(path);
-  const response = await fetch(`https://discord.com/api${path}`, {
-    headers: { Authorization: authorization },
+const getFromDiscord = (path, authorization) =>
+  retryWhenLimited(async () => {
+    logDiscordAPICall(path);
+    const response = await fetch(`https://discord.com/api/v10${path}`, {
+      headers: { Authorization: authorization },
+    });
+    logDiscordAPIResponse(path, response.status, response.headers);
+    if (response.ok) return response.json();
+    const { retry_after: retryAfter } = await response.json().catch(() => ({}));
+    const error = new Error(`Discord answered ${response.status} for ${path}`);
+    throw Object.assign(error, { retryAfter });
   });
-  logDiscordAPIResponse(path, response.status, response.headers);
-  if (!response.ok) throw new Error(`Discord answered ${response.status} for ${path}`);
-  return response.json();
-}
 
 /** Discord puts the role with the lower ID first when two positions are equal. */
 function isAbove(a, b) {

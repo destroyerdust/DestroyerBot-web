@@ -11,13 +11,13 @@ import { getManageableGuild } from '../../_lib/discord.js';
 import { connectToDatabase } from '../../_lib/db.js';
 import {
   LIMIT_REACHED,
-  RoleMenuError,
   checkBeforePosting,
   checkMenu,
   deletePost,
   publish,
   syncPost,
 } from '../../_lib/roleMenu.js';
+import { UserError } from '../../_lib/userError.js';
 
 const MAX_MENUS = 25;
 const MENU_CHANGED = 'This menu changed. Reload the page.';
@@ -35,7 +35,7 @@ const toResponse = menu => ({
   messageId: menu.messageId,
 });
 
-const menuNotFound = () => new RoleMenuError("That menu doesn't exist.", 404);
+const menuNotFound = () => new UserError("That menu doesn't exist.", 404);
 
 /** Filters on the guild too, so an admin can't reach the menus of another server. */
 function menuFilter(guildId, id) {
@@ -53,7 +53,7 @@ async function findMenu(guildId, id) {
 const ACTIONS = {
   async create({ token, guildId, body }) {
     if ((await RoleMenu.countDocuments({ guildId })) >= MAX_MENUS) {
-      throw new RoleMenuError(LIMIT_REACHED);
+      throw new UserError(LIMIT_REACHED);
     }
     const { userId, fields } = await checkMenu(token, guildId, body.menu);
     return { menu: toResponse(await RoleMenu.create({ ...fields, guildId, createdBy: userId })) };
@@ -61,7 +61,7 @@ const ACTIONS = {
 
   async save({ token, guildId, body }) {
     const menu = await findMenu(guildId, body.id);
-    if (body.version !== menu.__v) throw new RoleMenuError(MENU_CHANGED, 409);
+    if (body.version !== menu.__v) throw new UserError(MENU_CHANGED, 409);
     const { fields } = await checkMenu(token, guildId, body.menu, menu);
     menu.set(fields);
     await menu.save();
@@ -152,7 +152,7 @@ async function handler(req, res) {
     if (error.message === 'Not authenticated') {
       return res.status(401).json({ error: 'Not authenticated' });
     }
-    if (error instanceof RoleMenuError) {
+    if (error instanceof UserError) {
       return res.status(error.status).json({ error: error.message });
     }
     if (error instanceof mongoose.Error.VersionError) {

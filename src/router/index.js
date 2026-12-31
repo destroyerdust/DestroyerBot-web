@@ -5,6 +5,7 @@ import Cookies from 'js-cookie'
 const Home = () => import('../views/HomeView.vue')
 const Dashboard = () => import('../views/DashboardView.vue')
 const GuildSettings = () => import('../views/GuildSettingsView.vue')
+const GuildLeaderboard = () => import('../views/GuildLeaderboardView.vue')
 const Terms = () => import('../views/TermsView.vue')
 const Privacy = () => import('../views/PrivacyView.vue')
 
@@ -33,6 +34,15 @@ const routes = [
     component: GuildSettings,
     meta: {
       title: 'Server settings - DestroyerBot',
+      requiresAuth: true,
+    },
+  },
+  {
+    path: '/guild/:id/leaderboard',
+    name: 'GuildLeaderboard',
+    component: GuildLeaderboard,
+    meta: {
+      title: 'Leaderboard - DestroyerBot',
       requiresAuth: true,
     },
   },

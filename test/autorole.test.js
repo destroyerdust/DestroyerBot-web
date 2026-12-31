@@ -59,7 +59,7 @@ beforeEach(() => {
     [`Bot bot-token /guilds/${GUILD}/members/bot`]: { roles: ['10'] },
   }
   mock.method(globalThis, 'fetch', async (url, { headers }) => {
-    const key = `${headers.Authorization} ${url.replace('https://discord.com/api', '')}`
+    const key = `${headers.Authorization} ${url.replace(/^https:\/\/discord\.com\/api(\/v10)?/, '')}`
     return Response.json(discord[key] ?? {}, { status: discord[key] ? 200 : 403 })
   })
 })
@@ -189,6 +189,22 @@ test('the role list says what the bot can give out and what the user can pick', 
     ['3', true, true],
   ])
   assert.ok(!body.roles.some(({ id }) => id === GUILD), '@everyone is left out')
+})
+
+test("the role list waits when a leaderboard page just used up Discord's member lookups", async () => {
+  const answer = fetch
+  let refusals = 3
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.includes('/members/') && refusals-- > 0) {
+      // Seconds in version 10, and milliseconds without a version
+      const retryAfter = url.includes('/v10/') ? 0.01 : 10
+      return Response.json({ code: 0, retry_after: retryAfter }, { status: 429 })
+    }
+    return answer(url, options)
+  })
+  const { body } = await request(getRoles, 'GET')
+  assert.equal(body.warning, undefined)
+  assert.equal(body.roles.length, 10)
 })
 
 test('the role list warns when the bot has no Manage Roles permission or is not in the server', async () => {

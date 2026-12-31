@@ -4,7 +4,8 @@
  */
 
 import { getGuildRoles } from './autorole.js';
-import { logDiscordAPICall, logDiscordAPIResponse } from './discord.js';
+import { callDiscord } from './discord.js';
+import { UserError } from './userError.js';
 
 const MAX_ROLES = 25;
 const CUSTOM_EMOJI = /^<(a?):(\w{2,32}):(\d{17,20})>$/;
@@ -18,14 +19,6 @@ const INVALID_FORM = 50035;
 
 export const LIMIT_REACHED = "You've reached the limit of 25.";
 const BAD_EMOJI = "I can't use that emoji. Pick a standard one or one from this server.";
-
-/** A problem to show to the admin, with the HTTP status to send. */
-export class RoleMenuError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function toDiscordEmoji(emoji) {
   const [, animated, name, id] = emoji.match(CUSTOM_EMOJI) ?? [];
@@ -85,7 +78,7 @@ async function loadGuild(token, guildId) {
     return await getGuildRoles(token, guildId);
   } catch (error) {
     console.error('Error checking the roles of a menu:', error);
-    throw new RoleMenuError('Could not check the roles with Discord. Try again later.', 502);
+    throw new UserError('Could not check the roles with Discord. Try again later.', 502);
   }
 }
 
@@ -96,7 +89,7 @@ async function loadGuild(token, guildId) {
 function checkCanOpen(menuRoles, guildRoles) {
   const tooHigh = guildRoles.filter(role => !role.userCanPick).map(({ id }) => id);
   if (menuRoles.some(({ roleId }) => tooHigh.includes(roleId))) {
-    throw new RoleMenuError(
+    throw new UserError(
       "This menu has a role that isn't below your own highest role, so you can't change who can use it."
     );
   }
@@ -107,7 +100,7 @@ function checkCanOpen(menuRoles, guildRoles) {
  *
  * @param {string} token - Discord OAuth access token
  * @param {Object} menu - RoleMenu document. Changed, but not saved
- * @throws {RoleMenuError} When the admin may not post it
+ * @throws {UserError} When the admin may not post it
  */
 export async function checkBeforePosting(token, menu) {
   const { roles } = await loadGuild(token, menu.guildId);
@@ -124,7 +117,7 @@ export async function checkBeforePosting(token, menu) {
  * @param {Object} menu - The fields sent by the dashboard
  * @param {Object} [stored] - The menu as it is stored now, when it exists
  * @returns {Promise<{userId: string, fields: Object}>} The user's ID and the fields to save, without deleted roles
- * @throws {RoleMenuError} When the menu is not allowed
+ * @throws {UserError} When the menu is not allowed
  */
 export async function checkMenu(token, guildId, menu, stored) {
   const { title, description, style, mode, requiredRoleId, roles } = menu ?? {};
@@ -137,21 +130,21 @@ export async function checkMenu(token, guildId, menu, stored) {
     !Array.isArray(roles) ||
     !roles.every(isMenuRole)
   ) {
-    throw new RoleMenuError('The role menu is not valid.');
+    throw new UserError('The role menu is not valid.');
   }
-  if (!title.trim()) throw new RoleMenuError('Give the menu a title.');
+  if (!title.trim()) throw new UserError('Give the menu a title.');
   if (title.trim().length > 100) {
-    throw new RoleMenuError('The title can be up to 100 characters.');
+    throw new UserError('The title can be up to 100 characters.');
   }
   if (description.length > 2000) {
-    throw new RoleMenuError('The description can be up to 2,000 characters.');
+    throw new UserError('The description can be up to 2,000 characters.');
   }
-  if (roles.length > MAX_ROLES) throw new RoleMenuError(LIMIT_REACHED);
+  if (roles.length > MAX_ROLES) throw new UserError(LIMIT_REACHED);
   if (new Set(roles.map(({ roleId }) => roleId)).size < roles.length) {
-    throw new RoleMenuError('A role can be in the menu only once.');
+    throw new UserError('A role can be in the menu only once.');
   }
   if (roles.some(({ label }) => label.trim().length > 80)) {
-    throw new RoleMenuError('A label can be up to 80 characters.');
+    throw new UserError('A label can be up to 80 characters.');
   }
 
   const guild = await loadGuild(token, guildId);
@@ -165,14 +158,14 @@ export async function checkMenu(token, guildId, menu, stored) {
       requiredRoleId !== stored?.requiredRoleId &&
       !findRole(requiredRoleId))
   ) {
-    throw new RoleMenuError('That role no longer exists.');
+    throw new UserError('That role no longer exists.');
   }
   // @everyone has the guild's ID and is not in the list
   if (added.some(id => !findRole(id)?.botCanGive)) {
-    throw new RoleMenuError("I can't give out that role. Move my role above it, or pick another.");
+    throw new UserError("I can't give out that role. Move my role above it, or pick another.");
   }
   if (added.some(id => !findRole(id).userCanPick)) {
-    throw new RoleMenuError('You can only pick roles below your own highest role.');
+    throw new UserError('You can only pick roles below your own highest role.');
   }
   if (stored && requiredRoleId !== stored.requiredRoleId) checkCanOpen(roles, guild.roles);
   if (
@@ -183,7 +176,7 @@ export async function checkMenu(token, guildId, menu, stored) {
         !canUseEmoji(emoji, guild.emojiIds)
     )
   ) {
-    throw new RoleMenuError(BAD_EMOJI);
+    throw new UserError(BAD_EMOJI);
   }
 
   return {
@@ -205,38 +198,18 @@ export async function checkMenu(token, guildId, menu, stored) {
   };
 }
 
-async function callDiscord(method, path, body) {
-  logDiscordAPICall(path, method);
-  const response = await fetch(`https://discord.com/api/v10${path}`, {
-    method,
-    headers: {
-      Authorization: `Bot ${process.env.BOT_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: body && JSON.stringify(body),
-  });
-  logDiscordAPIResponse(path, response.status, response.headers);
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(`Discord answered ${response.status} for ${method} ${path}`);
-    throw Object.assign(error, { code: data.code });
-  }
-  return data;
-}
-
 const toMessage = menu => ({ ...renderMenu(menu), allowed_mentions: { parse: [] } });
 
 const cannotPost = channel =>
-  new RoleMenuError(`I can't post in ${channel}. Check my permissions there.`);
+  new UserError(`I can't post in ${channel}. Check my permissions there.`);
 
 function explain(error, channel) {
   if ([UNKNOWN_CHANNEL, MISSING_ACCESS, MISSING_PERMISSIONS].includes(error.code)) {
     return cannotPost(channel);
   }
-  if (error.code === INVALID_FORM) return new RoleMenuError(BAD_EMOJI);
+  if (error.code === INVALID_FORM) return new UserError(BAD_EMOJI);
   console.error('Error posting a role menu:', error);
-  return new RoleMenuError('Discord did not accept the post. Try again later.', 502);
+  return new UserError('Discord did not accept the post. Try again later.', 502);
 }
 
 /**
@@ -260,11 +233,11 @@ export async function deletePost(channelId, messageId) {
  *
  * @param {Object} menu - RoleMenu document
  * @param {string} channelId - Text channel of the same guild
- * @throws {RoleMenuError} When the menu can't be posted there
+ * @throws {UserError} When the menu can't be posted there
  */
 export async function publish(menu, channelId) {
   if (menu.roles.length === 0) {
-    throw new RoleMenuError('Add at least one role before posting this menu.');
+    throw new UserError('Add at least one role before posting this menu.');
   }
   let channelName = 'that channel';
   if (typeof channelId !== 'string' || !/^\d{1,20}$/.test(channelId)) throw cannotPost(channelName);
@@ -277,7 +250,7 @@ export async function publish(menu, channelId) {
     if (channel.type !== 0) throw cannotPost(channelName);
     message = await callDiscord('POST', `/channels/${channelId}/messages`, toMessage(menu));
   } catch (error) {
-    throw error instanceof RoleMenuError ? error : explain(error, channelName);
+    throw error instanceof UserError ? error : explain(error, channelName);
   }
   // Without Embed Links, Discord accepts the message but drops the embed
   if (!message.embeds?.length) {

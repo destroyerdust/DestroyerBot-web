@@ -97,8 +97,10 @@ npm run format:check   # Check formatting without changes
 ### Tests
 
 ```bash
-npm test               # Run the API access tests (no database or network needed)
+npm test               # Run the API tests (no network needed)
 ```
+
+The leaderboard tests are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
 
 ### Testing Local Production Build with Serverless Functions
 
@@ -141,6 +143,8 @@ All serverless functions are in `/api`:
 - `POST /api/guilds/[guildId]/settings` - Save guild settings
 - `GET /api/guilds/[guildId]/rolemenus` - List role menus
 - `POST /api/guilds/[guildId]/rolemenus` - Create, save, post, move or delete a role menu, chosen by `action` in the body
+- `GET /api/guilds/[guildId]/leaderboard` - List members by XP with `?page=`, or find members with `?search=`
+- `POST /api/guilds/[guildId]/leaderboard` - Change or reset the XP of one member, chosen by `action` in the body
 
 ### Utility
 - `GET /api/health` - Health check endpoint
@@ -154,7 +158,10 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `discord.js` - Discord API interaction helpers
 - `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
 - `leveling.js` - Checks leveling changes with the same rules as the bot
+- `levels.js` - Level totals and the rules for changing XP and levels. They must match the bot's
+- `memberLevels.js` - The only code that reads or changes member XP. The bot adds XP at the same time, so a change is saved only if the XP is still the same as when it was read
 - `roleMenu.js` - Checks role menus, draws their Discord message and keeps the posts up to date. `renderMenu` and `test/fixtures/roleMenuMessages.json` must match the bot's
+- `userError.js` - Error with a message for the user and the HTTP status to send
 
 ## Frontend Structure
 
@@ -174,6 +181,8 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `RoleSelector.vue` - Picks up to 5 Discord roles, or up to 25 roles or channels that earn no XP
 - `RewardSelector.vue` - Links levels to the roles they give
 - `RoleMenus.vue` - Lists, edits, posts and deletes role menus. Has its own save button, so it goes outside the settings form
+- `GuildHeader.vue` - Server name and tabs, shared by the pages of a server
+- `MemberXpForm.vue` - Form to change the XP or level of one member
 - `SettingCard.vue` - Settings section with title, description and controls
 - `AppHeader.vue` - Top bar for signed-in pages
 - `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
@@ -186,6 +195,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `HomeView.vue` - Landing page container
 - `DashboardView.vue` - Authenticated user dashboard
 - `GuildSettingsView.vue` - Guild configuration page with error handling
+- `GuildLeaderboardView.vue` - Members of a server by XP, with search and editing
 - `TermsView.vue` - Terms of service
 - `PrivacyView.vue` - Privacy policy. Update it when the bot or website changes what it stores, logs or sends to outside services
 
@@ -199,6 +209,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### Utilities (`/src/utils`)
 - `animations.js` - **Centralized animation timing constants** including durations, delays, debounce timings, and notification durations. Always import timing values from this file instead of using magic numbers.
+- `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
 
 ### Data (`/src/data`)
@@ -230,7 +241,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### MongoDB Schema
 
-Mongoose schemas are in `/models`: `GuildSettings.js`, `RoleMenu.js`, `SavedMemberRoles.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. Read them before you change stored fields.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `MemberLevel.js`, `RoleMenu.js`, `SavedMemberRoles.js`, `ScheduledJob.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. The same goes for `MemberLevel.js` and `ScheduledJob.js`. After an XP change, the dashboard stores a `leveling-rewards` job, and the bot updates the member's reward roles. Read them before you change stored fields.
 
 ## Common Development Tasks
 

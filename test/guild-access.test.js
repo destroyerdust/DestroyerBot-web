@@ -11,6 +11,7 @@ import getChannels from '../api/guilds/[guildId]/channels.js'
 import getRoles from '../api/guilds/[guildId]/roles.js'
 import saveSettings from '../api/guilds/[guildId]/settings.js'
 import roleMenus from '../api/guilds/[guildId]/rolemenus.js'
+import leaderboard from '../api/guilds/[guildId]/leaderboard.js'
 
 const MANAGE_GUILD = '32'
 const guild = (id, permissions = MANAGE_GUILD) => ({ id, name: id, permissions })
@@ -120,19 +121,22 @@ test('a request without a token is rejected', async () => {
 })
 
 test('every guild endpoint requires Manage Server or Administrator', async () => {
-  for (const [name, handler, method] of [
+  for (const [name, handler, method, allowed = 200] of [
     ['details', getGuild, 'GET'],
     ['channels', getChannels, 'GET'],
     ['roles', getRoles, 'GET'],
     ['settings', saveSettings, 'POST'],
     ['role menus', roleMenus, 'GET'],
+    // 409 because leveling is off, which only managers get to see
+    ['leaderboard', leaderboard, 'GET', 409],
+    ['leaderboard changes', leaderboard, 'POST', 409],
   ]) {
     const as = async (token, guildId = 'victim-guild') =>
       (await request(handler, { token, sessionId: token, guildId, method, body: {} })).status
     assert.equal(await as('member-token'), 403, `${name} member`)
     assert.equal(await as('attacker-token'), 404, `${name} non-member`)
-    assert.equal(await as('admin-token'), 200, `${name} administrator`)
-    assert.equal(await as('victim-token'), 200, `${name} manager`)
+    assert.equal(await as('admin-token'), allowed, `${name} administrator`)
+    assert.equal(await as('victim-token'), allowed, `${name} manager`)
   }
 })
 
