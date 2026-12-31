@@ -14,6 +14,7 @@ import {
 } from './api/_lib/discord.js';
 import { loadGuildSettings, saveGuildSettings } from './api/_lib/guildSettings.js';
 import { checkAutorole } from './api/_lib/autorole.js';
+import { checkLeveling } from './api/_lib/leveling.js';
 import getRoles from './api/guilds/[guildId]/roles.js';
 
 // Load environment variables
@@ -152,7 +153,9 @@ app.post('/api/guilds/:id/settings', async (req, res) => {
       return res.status(status).json({ error });
     }
 
-    const problem = await checkAutorole(token, id, req.body?.autorole);
+    const problem =
+      (await checkAutorole(token, id, req.body?.autorole)) ??
+      (await checkLeveling(token, id, req.body?.leveling));
 
     if (problem) {
       return res.status(problem.status).json({ error: problem.error });

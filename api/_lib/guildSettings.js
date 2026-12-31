@@ -24,6 +24,17 @@ const EDITABLE_FIELDS = [
   'autorole.botRoleIds',
   'autorole.delayMinutes',
   'autorole.restoreEnabled',
+  'leveling.enabled',
+  'leveling.xpMin',
+  'leveling.xpMax',
+  'leveling.cooldownSeconds',
+  'leveling.announceMode',
+  'leveling.announceChannelId',
+  'leveling.message',
+  'leveling.excludedChannelIds',
+  'leveling.excludedRoleIds',
+  'leveling.rewards',
+  'leveling.rewardMode',
 ];
 
 /**
@@ -48,7 +59,7 @@ export async function loadGuildSettings(guildId) {
 
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
- * Autorole changes must pass checkAutorole first. Turning restoring off deletes the saved roles.
+ * Autorole changes must pass checkAutorole first, and leveling changes checkLeveling. Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *
  * @param {string} guildId - Discord guild (server) ID
@@ -62,7 +73,12 @@ export async function saveGuildSettings(guildId, body) {
     if (value !== undefined) update[path] = value;
   }
   if (body?.logs?.enabled === false) update['logs.channelId'] = null;
-  for (const path of ['autorole.roleIds', 'autorole.botRoleIds']) {
+  for (const path of [
+    'autorole.roleIds',
+    'autorole.botRoleIds',
+    'leveling.excludedChannelIds',
+    'leveling.excludedRoleIds',
+  ]) {
     if (update[path]) update[path] = [...new Set(update[path])];
   }
 
