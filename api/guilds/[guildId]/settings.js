@@ -6,9 +6,9 @@
 
 import { corsMiddleware } from '../../lib/cors.js';
 import { requireAuth } from '../../lib/auth.js';
-import { getCachedUserGuilds } from '../../lib/discord.js';
+import { getManageableGuild } from '../../lib/discord.js';
 import { connectToDatabase } from '../../lib/db.js';
-import GuildSettings from '../../../models/GuildSettings.js';
+import GuildSettings, { pickEditableSettings } from '../../../models/GuildSettings.js';
 
 /**
  * Vercel serverless function handler for updating guild bot settings.
@@ -17,7 +17,6 @@ import GuildSettings from '../../../models/GuildSettings.js';
  * HTTP Method: POST only
  *
  * Authentication: Required (via cookies)
- * - Requires discord_session cookie
  * - Requires discord_token cookie
  *
  * URL Parameters:
@@ -87,7 +86,7 @@ import GuildSettings from '../../../models/GuildSettings.js';
  *
  * @example
  * // Request: POST /api/guilds/123456789/settings
- * // Cookies: discord_session=..., discord_token=...
+ * // Cookies: discord_token=...
  * // Body: {
  * //   "prefix": "!",
  * //   "welcome": {
@@ -124,28 +123,12 @@ async function handler(req, res) {
 
   try {
     // Check authentication
-    const { token, userId } = requireAuth(req);
+    const { token } = requireAuth(req);
 
-    // Verify user has access to this guild with caching
-    const result = await getCachedUserGuilds(token, userId);
-
-    if (result.error) {
-      return res.status(result.status || 500).json({ error: 'Failed to fetch guilds' });
-    }
-
-    const guilds = result.guilds;
-    const guild = guilds.find(g => g.id === guildId);
+    const { guild, status, error } = await getManageableGuild(token, guildId);
 
     if (!guild) {
-      return res.status(404).json({ error: 'Guild not found or no access' });
-    }
-
-    // Check permissions
-    const MANAGE_GUILD = 0x00000020;
-    const permissions = parseInt(guild.permissions);
-
-    if ((permissions & MANAGE_GUILD) !== MANAGE_GUILD && (permissions & 0x00000008) !== 0x00000008) {
-      return res.status(403).json({ error: 'Insufficient permissions' });
+      return res.status(status).json({ error });
     }
 
     // Connect to database and save settings
@@ -154,10 +137,7 @@ async function handler(req, res) {
     // Save settings to database (upsert: create if doesn't exist, update if exists)
     const updatedSettings = await GuildSettings.findOneAndUpdate(
       { guildId },
-      {
-        guildId,
-        ...req.body
-      },
+      { $set: pickEditableSettings(req.body) },
       {
         new: true,
         upsert: true,

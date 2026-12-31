@@ -80,8 +80,8 @@ npm run server
 ### Session Management
 - Uses cookie-based sessions
 - Two cookies are set:
-  - `discord_session` (HttpOnly): Base64 encoded user data for backend
-  - `discord_user`: User information for frontend display
+  - `discord_token` (HttpOnly): Discord access token, the only credential the backend accepts
+  - `discord_user`: User information for frontend display, never trusted by the backend
 - Session expires after 7 days
 
 ## Environment Variables

@@ -40,16 +40,16 @@ Always use `connectToDatabase()` before database operations in serverless functi
 
 #### 2. Session Management
 
-Authentication uses three cookies (see `api/lib/auth.js`):
-- `discord_session` (HttpOnly): Base64-encoded user data for server-side validation
-- `discord_user`: User information accessible to frontend JavaScript
-- `discord_token` (HttpOnly): Discord OAuth access token
+Authentication uses two cookies (see `api/lib/auth.js`):
+- `discord_user`: User information for display in the frontend. Clients can forge it, so the server must never trust it
+- `discord_token` (HttpOnly): Discord OAuth access token, the only credential the server accepts
 
 Session helpers in `api/lib/auth.js`:
-- `requireAuth(req)` - Throws if not authenticated, returns `{ token, userId }`
-- `getUserIdFromSession(req)` - Extracts user ID from session cookie
-- `setAuthCookies(res, sessionToken, userInfo, accessToken)` - Sets all auth cookies
+- `requireAuth(req)` - Throws if not authenticated, returns `{ token }`
+- `setAuthCookies(res, userInfo, accessToken)` - Sets all auth cookies
 - `clearAuthCookies(res)` - Clears all auth cookies
+
+Every endpoint for a specific guild must authorize with `getManageableGuild(token, guildId)` from `api/lib/discord.js`.
 
 #### 3. Frontend Routing
 
@@ -88,6 +88,12 @@ npm run preview        # Preview production build at http://localhost:4173
 ```bash
 npm run format         # Format code with Prettier
 npm run format:check   # Check formatting without changes
+```
+
+### Tests
+
+```bash
+npm test               # Run the API access tests (no database or network needed)
 ```
 
 ### Testing Local Production Build with Serverless Functions
@@ -261,7 +267,7 @@ import { requireAuth } from './lib/auth.js';
 
 export default async function handler(req, res) {
   // Authenticate if needed
-  const { token, userId } = requireAuth(req);
+  const { token } = requireAuth(req);
 
   // Connect to database if needed
   await connectToDatabase();
