@@ -37,6 +37,14 @@
         class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-sm text-faint sm:flex-row sm:justify-between"
       >
         <p>&copy; {{ new Date().getFullYear() }} DestroyerBot. All rights reserved</p>
+        <nav class="flex gap-4" aria-label="Legal">
+          <RouterLink to="/terms" class="transition-colors hover:text-ink"
+            >Terms of service</RouterLink
+          >
+          <RouterLink to="/privacy" class="transition-colors hover:text-ink"
+            >Privacy policy</RouterLink
+          >
+        </nav>
         <p>Built with Vue, Vite and Tailwind</p>
       </div>
     </div>
@@ -65,7 +73,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 
 /**
  * Footer component
- * Repository links, credits and a back-to-top button
+ * Repository links, credits, legal links and a back-to-top button
  */
 
 const showBackToTop = ref(false)

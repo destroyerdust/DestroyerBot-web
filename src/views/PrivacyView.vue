@@ -1,0 +1,139 @@
+<template>
+  <LegalPage title="Privacy policy">
+    <p>Effective <time datetime="2026-12-31">December 31, 2026</time></p>
+
+    <p>
+      This policy explains what the DestroyerBot Discord bot and this website do with your data.
+      "We" means the maintainers of DestroyerBot. It does not cover copies of the bot that other
+      people run. Our <RouterLink to="/terms">terms of service</RouterLink> also apply.
+    </p>
+
+    <h2>When you log in to the website</h2>
+    <ul>
+      <li>
+        Discord gives us your user ID, username, avatar, email address and the list of servers you
+        are in.
+      </li>
+      <li>
+        Your profile, including your email address, and your Discord login token are kept in cookies
+        in your browser. They last 7 days or until you log out. We do not save your email address in
+        our database.
+      </li>
+      <li>
+        We keep your server list in our database for about 10 minutes, so pages load faster. When
+        you open a server's settings, we keep its channel list for the same time.
+      </li>
+      <li>
+        We use cookies only to log you in. Vercel Analytics counts visits to the website, and our
+        hosting logs record requests and errors.
+      </li>
+    </ul>
+
+    <h2>When the bot is in your server</h2>
+    <ul>
+      <li>
+        <strong>Messages.</strong> The bot can read messages in channels it has access to. If a
+        server manager turns on message logging, the bot copies new, edited and deleted messages,
+        with their authors, to a log channel in that server. We do not save message text in our
+        database.
+      </li>
+      <li>
+        <strong>Invites.</strong> The bot can post created and deleted invites to the same log
+        channel, with the name of the person who made them.
+      </li>
+      <li>
+        <strong>Server settings.</strong> We store each server's ID and its settings, such as
+        channels, roles, command permissions and the welcome message.
+      </li>
+      <li>
+        <strong>Roles.</strong> If a server gives roles automatically after a delay, we store the
+        new member's user ID until the role is given. If it turns on role restore, we store the user
+        ID and roles of members who leave.
+      </li>
+      <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
+      <li>
+        <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
+        IDs or usernames. These include members joining and leaving servers, people joining, moving
+        between and leaving voice channels, invites, and commands with some of the text typed into
+        them, such as a weather location. Changes to online status can also be recorded while we
+        look into a problem.
+      </li>
+    </ul>
+
+    <h2>How long we keep it</h2>
+    <ul>
+      <li>
+        Saved roles are deleted when the member gets them back, when the bot leaves the server, or
+        after 90 days.
+      </li>
+      <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
+      <li>
+        Server settings stay after the bot leaves, so they are still there if it is added again.
+        They are deleted if a server manager asks us.
+      </li>
+      <li>Technical logs have no fixed deletion date.</li>
+      <li>
+        Messages in a log channel are stored by Discord. The server's managers decide how long they
+        stay.
+      </li>
+    </ul>
+
+    <h2>Who else receives data</h2>
+    <p>We do not sell your data or use it for advertising. These services receive some of it:</p>
+    <ul>
+      <li>Discord, which runs the platform the bot works on and handles your login.</li>
+      <li>Vercel, which hosts this website and its analytics.</li>
+      <li>
+        Google Fonts and Discord's image servers. Your browser loads fonts, avatars and server icons
+        from them, so they can see your IP address.
+      </li>
+      <li>
+        Raider.IO, Archidekt, Blizzard, TCGdex, Pirate Weather and OpenStreetMap. When you use a
+        lookup command, the bot sends them what you searched for. It does not send your Discord name
+        or user ID.
+      </li>
+    </ul>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>Log out to delete the website's login cookies from your browser.</li>
+      <li>
+        Remove DestroyerBot under Authorized Apps in your Discord settings to end the website's
+        access to your account.
+      </li>
+      <li>
+        Ask your server's managers to turn off message logging or role restore. We cannot delete
+        messages from their log channel for you.
+      </li>
+      <li>
+        Ask us for a copy of your data, or to correct or delete it. The law where you live may give
+        you other rights too.
+      </li>
+    </ul>
+
+    <h2>Age limit</h2>
+    <p>
+      The bot and website are for people who meet Discord's minimum age for their country. If you
+      think a younger child has used them, contact us and we will delete their data.
+    </p>
+
+    <h2>Changes to this policy</h2>
+    <p>We may update this policy. When we do, we will change the date at the top of this page.</p>
+
+    <h2>Contact</h2>
+    <p>
+      Open an issue in the
+      <a
+        href="https://github.com/destroyerdust/DestroyerBot-web/issues"
+        target="_blank"
+        rel="noopener noreferrer"
+        >website repository</a
+      >. Issues are public, so give only your Discord user ID or server ID and what you want us to
+      do.
+    </p>
+  </LegalPage>
+</template>
+
+<script setup>
+import LegalPage from '@/components/ui/LegalPage.vue'
+</script>
