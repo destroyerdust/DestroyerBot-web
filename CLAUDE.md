@@ -17,7 +17,7 @@ This project is architected for Vercel's serverless platform:
 - **Database**: MongoDB with connection caching optimized for serverless (see `api/_lib/db.js`)
 - **Authentication**: Cookie-based sessions with Discord OAuth 2.0
 
-**Critical**: The backend uses Vercel serverless functions, not traditional Express routes. Each file in `/api` exports a default handler function.
+The backend uses Vercel serverless functions, not Express routes. Each file in `/api`, except those in `_lib`, exports a default handler function.
 
 ### Key Architectural Patterns
 
@@ -168,6 +168,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `AppIcon.vue` - Icon set (lucide paths plus Discord and GitHub marks)
 - `GuildIcon.vue` - Discord server icon with letter fallback
 - `CommandShowcase.vue` - Command display with copy functionality
+- `NotificationToast.vue` - Shows messages from `useNotification.js`
 
 ### Views (`/src/views`)
 - `HomeView.vue` - Landing page container
@@ -175,7 +176,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `GuildSettingsView.vue` - Guild configuration page with error handling
 
 ### Composables (`/src/composables`)
-- `useAuth.js` - Authentication logic and logout with error handling
+- `useAuth.js` - Authentication state, login URL and logout
 - `useNotification.js` - Notification system for user feedback
 - `useDebounce.js` - Debounce utility for search inputs
 - `useCountUp.js` - Counter animation effects
@@ -201,28 +202,9 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 6. Backend redirects to `/dashboard`
 7. Frontend reads `discord_user` cookie and displays dashboard
 
-### Logout with Error Handling
+### Logout
 
-The logout functionality (used in `GuildSettingsView.vue` and `DashboardView.vue`) includes comprehensive error handling:
-- Wraps logout call in try-catch block
-- Shows loading state during logout process
-- Displays user-friendly error notifications on failure
-- Only redirects when logout succeeds
-- Disables UI elements during the logout operation
-
-```javascript
-const handleLogout = async () => {
-  loggingOut.value = true
-  try {
-    await logout()
-    // Redirect handled by logout composable
-  } catch (err) {
-    showNotification(err?.message || 'Failed to logout. Please try again.', 'error')
-  } finally {
-    loggingOut.value = false
-  }
-}
-```
+`logout()` in `useAuth.js` navigates to `/api/auth/logout`, which clears the auth cookies and redirects to `/`. It returns nothing and cannot fail in the page, so callers need no error handling.
 
 ### Vercel Deployment Configuration
 
@@ -233,7 +215,7 @@ const handleLogout = async () => {
 
 ### MongoDB Schema
 
-While using Mongoose, the codebase stores guild settings and user data. Check existing API handlers for schema definitions before making changes.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `GuildCache.js` and `ChannelCache.js`. Read them before you change stored fields.
 
 ## Common Development Tasks
 
@@ -271,24 +253,35 @@ Available constants:
 1. Create new file in `/api` directory (e.g., `/api/example.js`)
 2. Export default handler function:
 ```javascript
+import { corsMiddleware } from './_lib/cors.js';
 import { connectToDatabase } from './_lib/db.js';
 import { requireAuth } from './_lib/auth.js';
 
-export default async function handler(req, res) {
-  // Authenticate if needed
-  const { token } = requireAuth(req);
+async function handler(req, res) {
+  try {
+    // Throws 'Not authenticated' without a token
+    const { token } = requireAuth(req);
 
-  // Connect to database if needed
-  await connectToDatabase();
+    // Connect to database if needed
+    await connectToDatabase();
 
-  // Handle request
-  res.status(200).json({ success: true });
+    // Handle request
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    if (error.message === 'Not authenticated') {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+    console.error('Error in example handler:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
 }
+
+export default corsMiddleware(handler);
 ```
 
 ### Adding a New Frontend Route
 
-1. Create component in `/src/components`
+1. Create the page component in `/src/views`
 2. Add route to `/src/router/index.js`
 3. Component will automatically work with SPA routing
 
@@ -298,16 +291,18 @@ Use helpers from `/api/_lib/discord.js` for Discord API interactions. The `BOT_T
 
 ## Tech Stack Summary
 
+`package.json` has the exact versions.
+
 **Frontend:**
-- Vue.js 3.5.22 (Composition API)
-- Vue Router 4.6.3
-- Tailwind CSS v4.1.16
-- Vite 7.1.12
+- Vue 3 (Composition API)
+- Vue Router 4
+- Tailwind CSS v4
+- Vite 8
 - Vercel Analytics
 
 **Backend:**
 - Vercel Serverless Functions
-- MongoDB with Mongoose 8.19.2
+- MongoDB with Mongoose 9
 - Discord OAuth 2.0
 - Cookie-based sessions
 
