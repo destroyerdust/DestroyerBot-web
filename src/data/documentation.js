@@ -16,6 +16,8 @@ export const COMMAND_CATEGORIES = [
 /**
  * Complete command documentation with detailed parameters and examples
  * Each command includes name, category, description, parameters, examples, and permissions
+ * Commands with subcommands list those as parameters
+ * Source of truth: the command definitions in https://github.com/destroyerdust/DestroyerBot
  */
 export const COMMAND_DOCUMENTATION = [
   // Utility Commands
@@ -29,7 +31,7 @@ export const COMMAND_DOCUMENTATION = [
   {
     name: 'ping',
     category: 'utility',
-    description: "Check the bot's response time and latency",
+    description: 'Check that the bot is awake. It answers Pong!',
     parameters: [],
     examples: ['/ping'],
   },
@@ -92,131 +94,98 @@ export const COMMAND_DOCUMENTATION = [
   {
     name: 'clean',
     category: 'utility',
-    description: 'Delete a specified number of messages from the current channel',
+    description: "Delete the bot's own messages from the current channel",
     parameters: [
-      { name: 'amount', description: 'Number of messages to delete (1-100)', required: true },
+      {
+        name: 'count',
+        description: 'Number of bot messages to delete, 1 to 100 (default 10)',
+        required: false,
+      },
     ],
-    examples: ['/clean 10'],
-    permissions: 'Manage Messages permission',
+    examples: ['/clean', '/clean 25'],
+    permissions: 'Manage Messages, plus an allowed role',
   },
 
   // Moderation Commands
   {
     name: 'kick',
     category: 'moderation',
-    description: 'Remove a member from the server',
-    parameters: [
-      { name: 'member', description: 'Member to kick', required: true },
-      { name: 'reason', description: 'Reason for kicking (optional)', required: false },
-    ],
-    examples: ['/kick @user', '/kick @user Spamming'],
-    permissions: 'Kick Members permission',
+    description: 'Pretend to kick a member. Nobody is actually removed',
+    parameters: [{ name: 'target', description: 'Member to pretend to kick', required: true }],
+    examples: ['/kick @user'],
+    permissions: 'Server owner, or an allowed role',
   },
   {
     name: 'setnick',
     category: 'moderation',
     description: "Change a member's nickname in the server",
     parameters: [
-      { name: 'member', description: 'Member whose nickname to change', required: true },
+      { name: 'user', description: 'Member whose nickname to change', required: true },
       { name: 'nickname', description: 'New nickname (leave empty to reset)', required: false },
     ],
     examples: ['/setnick @user CoolName', '/setnick @user'],
-    permissions: 'Manage Nicknames permission',
+    permissions: 'Manage Nicknames, plus an allowed role',
   },
 
   // Admin Commands
   {
-    name: 'setwelcomemessage',
+    name: 'log',
     category: 'admin',
-    description: 'Set the welcome message for new members joining the server',
+    description: 'Choose where activity is logged and which events are included',
     parameters: [
-      {
-        name: 'message',
-        description: 'Welcome message with placeholders {user}, {username}, {guild}',
-        required: true,
-      },
+      { name: 'channel set', description: 'Set the channel used for logging' },
+      { name: 'channel status', description: 'Show the configured log channel' },
+      { name: 'events enable', description: 'Start logging an event' },
+      { name: 'events disable', description: 'Stop logging an event' },
+      { name: 'events status', description: 'Show which events are logged' },
+      { name: 'test', description: 'Send a test log' },
     ],
-    examples: ['/setwelcomemessage Welcome {user} to {guild}!'],
-    permissions: 'Manage Guild permission',
+    examples: ['/log channel set #mod-logs', '/log events status', '/log test'],
+    permissions: 'Manage Server permission',
   },
   {
-    name: 'setwelcomechannel',
+    name: 'permission',
     category: 'admin',
-    description: 'Set the channel where welcome messages will be sent',
-    parameters: [{ name: 'channel', description: 'Channel for welcome messages', required: true }],
-    examples: ['/setwelcomechannel #welcome'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'togglewelcome',
-    category: 'admin',
-    description: 'Enable or disable welcome messages for new members',
-    parameters: [],
-    examples: ['/togglewelcome'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'setlogchannel',
-    category: 'admin',
-    description: 'Set the channel where moderation logs will be sent',
+    description: 'Choose which roles can use a command',
     parameters: [
-      { name: 'channel', description: 'Channel for logging moderation actions', required: true },
+      { name: 'list', description: 'List all command role permissions for this server' },
+      { name: 'set', description: 'Allow a role to use a command' },
+      { name: 'remove', description: 'Remove a role from a command' },
+      { name: 'reset', description: 'Reset all command role permissions to defaults' },
     ],
-    examples: ['/setlogchannel #mod-logs'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'logsettings',
-    category: 'admin',
-    description: 'View current logging settings and configured channels',
-    parameters: [],
-    examples: ['/logsettings'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'setcommandrole',
-    category: 'admin',
-    description: 'Restrict a command to users with a specific role',
-    parameters: [
-      { name: 'command', description: 'Command to restrict', required: true },
-      { name: 'role', description: 'Role required to use the command', required: true },
-    ],
-    examples: ['/setcommandrole kick @Moderator'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'removecommandrole',
-    category: 'admin',
-    description: 'Remove role restrictions from a command',
-    parameters: [
-      { name: 'command', description: 'Command to remove restrictions from', required: true },
-    ],
-    examples: ['/removecommandrole kick'],
-    permissions: 'Manage Guild permission',
-  },
-  {
-    name: 'listpermissions',
-    category: 'admin',
-    description: 'View all configured command permissions and role restrictions',
-    parameters: [],
-    examples: ['/listpermissions'],
-    permissions: 'Manage Guild permission',
+    examples: ['/permission set clean @Moderator', '/permission list'],
+    permissions: 'Manage Server permission',
   },
   {
     name: 'togglecommand',
     category: 'admin',
-    description: 'Enable or disable a specific command in the server',
-    parameters: [{ name: 'command', description: 'Command to toggle', required: true }],
-    examples: ['/togglecommand weather'],
-    permissions: 'Manage Guild permission',
+    description: 'Switch a command on or off for this server',
+    parameters: [
+      { name: 'enable', description: 'Enable a command' },
+      { name: 'disable', description: 'Disable a command' },
+      { name: 'status', description: 'Check whether a command is enabled' },
+    ],
+    examples: ['/togglecommand disable weather', '/togglecommand status weather'],
+    permissions: 'Manage Server permission',
   },
   {
-    name: 'resetpermissions',
+    name: 'welcome',
     category: 'admin',
-    description: 'Reset all command permissions to default settings',
-    parameters: [],
-    examples: ['/resetpermissions'],
-    permissions: 'Manage Guild permission',
+    description: 'Set up the message new members get when they join',
+    parameters: [
+      { name: 'channel set', description: 'Set the welcome channel' },
+      { name: 'channel status', description: 'Show the configured welcome channel' },
+      {
+        name: 'message set',
+        description: 'Set the message. Fills in {user}, {username} and {guild}',
+      },
+      { name: 'message show', description: 'Show the current welcome message' },
+      { name: 'toggle', description: 'Turn welcome messages on or off' },
+      { name: 'status', description: 'Show the whole welcome setup' },
+      { name: 'test', description: 'Send a test welcome' },
+    ],
+    examples: ['/welcome channel set #welcome', '/welcome message set Welcome {user} to {guild}'],
+    permissions: 'Manage Server permission',
   },
 
   // Games Commands
@@ -225,40 +194,63 @@ export const COMMAND_DOCUMENTATION = [
     category: 'games',
     description: 'Get World of Warcraft character and guild information from Raider.IO',
     parameters: [
-      { name: 'subcommand', description: 'character, guild, or affixes', required: true },
+      { name: 'character', description: 'Mythic+ scores and gear, by realm, name and region' },
+      { name: 'guild', description: 'Raid progress and rankings, by realm, name and region' },
+      { name: 'affixes', description: "This week's Mythic+ dungeon affixes" },
+    ],
+    examples: ['/rio character Area 52 Rook', '/rio affixes'],
+  },
+  {
+    name: 'wow',
+    category: 'games',
+    description: 'Check World of Warcraft realm status and WoW Token prices',
+    parameters: [
+      { name: 'realm', description: 'Realm status and connected realms' },
+      { name: 'token', description: 'Current WoW Token price, by region and game version' },
+    ],
+    examples: ['/wow realm Illidan', '/wow token'],
+  },
+  {
+    name: 'archidekt',
+    category: 'games',
+    description: 'Look up Archidekt decks and search them for cards',
+    parameters: [
+      { name: 'deck', description: 'Get a quick summary of a deck' },
+      { name: 'search', description: 'Search for a card in a deck' },
+      { name: 'link', description: 'Link a deck to your Discord user, with an optional alias' },
+      { name: 'unlink', description: 'Remove a linked deck' },
+      { name: 'default', description: 'Show or set your default deck' },
+      { name: 'list', description: 'List your linked decks' },
+    ],
+    examples: ['/archidekt search Sol Ring', '/archidekt list'],
+  },
+  {
+    name: 'roll',
+    category: 'games',
+    description: 'Roll up to ten dice at once',
+    parameters: [
       {
-        name: 'realm',
-        description: 'Character/guild realm (for character/guild subcommands)',
+        name: 'size',
+        description: 'd4, d6, d8, d10, d12, d20 or d100 (default d6)',
         required: false,
       },
-      {
-        name: 'name',
-        description: 'Character/guild name (for character/guild subcommands)',
-        required: false,
-      },
-      { name: 'region', description: 'Region (us, eu, kr, tw, cn)', required: false },
+      { name: 'count', description: 'Number of dice, 1 to 10 (default 1)', required: false },
     ],
-    examples: [
-      '/rio character realm "Area 52" name "CharacterName"',
-      '/rio guild realm "Area 52" name "GuildName"',
-      '/rio affixes',
-    ],
+    examples: ['/roll', '/roll d20 2'],
   },
 
   // Pokemon Commands
   {
     name: 'pokemon',
     category: 'pokemon',
-    description: 'Search Pokemon Trading Card Game database',
+    description: 'Search Pokemon Trading Card Game cards, sets and series',
     parameters: [
-      { name: 'subcommand', description: 'search or random', required: true },
-      {
-        name: 'query',
-        description: 'Card name to search for (for search subcommand)',
-        required: false,
-      },
+      { name: 'search', description: 'Find a card by name' },
+      { name: 'random', description: 'Get a random card' },
+      { name: 'latest', description: 'Show the most recent set' },
+      { name: 'series', description: 'Get information about a series' },
     ],
-    examples: ['/pokemon search Charizard', '/pokemon random'],
+    examples: ['/pokemon search Charizard', '/pokemon latest'],
   },
 
   // Weather Commands
@@ -274,7 +266,7 @@ export const COMMAND_DOCUMENTATION = [
       },
       {
         name: 'units',
-        description: 'Temperature units (Celsius, Fahrenheit, Canadian)',
+        description: 'Celsius, Fahrenheit or Canadian (default Fahrenheit)',
         required: false,
       },
     ],
