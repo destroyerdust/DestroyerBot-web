@@ -13,6 +13,8 @@ import {
   getManageableGuild,
 } from './api/_lib/discord.js';
 import { loadGuildSettings, saveGuildSettings } from './api/_lib/guildSettings.js';
+import { checkAutorole } from './api/_lib/autorole.js';
+import getRoles from './api/guilds/[guildId]/roles.js';
 
 // Load environment variables
 dotenv.config({ path: '.env.local' });
@@ -128,6 +130,12 @@ app.get('/api/guilds/:id/channels', async (req, res) => {
   }
 });
 
+// Guild roles share the serverless handler. Express 5 makes req.query read-only, so it is replaced
+app.get('/api/guilds/:guildId/roles', (req, res) => {
+  Object.defineProperty(req, 'query', { value: req.params });
+  return getRoles(req, res);
+});
+
 // Save guild settings endpoint
 app.post('/api/guilds/:id/settings', async (req, res) => {
   const { id } = req.params;
@@ -142,6 +150,12 @@ app.post('/api/guilds/:id/settings', async (req, res) => {
 
     if (!guild) {
       return res.status(status).json({ error });
+    }
+
+    const problem = await checkAutorole(token, id, req.body?.autorole);
+
+    if (problem) {
+      return res.status(problem.status).json({ error: problem.error });
     }
 
     const settings = await saveGuildSettings(id, req.body);

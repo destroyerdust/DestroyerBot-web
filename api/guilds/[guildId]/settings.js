@@ -9,6 +9,7 @@ import { requireAuth } from '../../_lib/auth.js';
 import { getManageableGuild } from '../../_lib/discord.js';
 import { connectToDatabase } from '../../_lib/db.js';
 import { saveGuildSettings } from '../../_lib/guildSettings.js';
+import { checkAutorole } from '../../_lib/autorole.js';
 
 /**
  * Vercel serverless function handler for updating guild bot settings.
@@ -67,12 +68,13 @@ import { saveGuildSettings } from '../../_lib/guildSettings.js';
  * }
  *
  * Error Responses:
- * - 400: Guild ID is required
+ * - 400: Guild ID is required, or an autorole setting is not allowed
  * - 401: Not authenticated
  * - 403: Insufficient permissions (user lacks MANAGE_GUILD)
  * - 404: Guild not found or user has no access
  * - 405: Method not allowed (non-POST request)
  * - 500: Internal server error or database failure
+ * - 502: Discord could not confirm newly added autorole roles
  *
  * @async
  * @param {Object} req - Vercel serverless request object
@@ -133,6 +135,12 @@ async function handler(req, res) {
 
     // Connect to database and save settings
     await connectToDatabase();
+
+    const problem = await checkAutorole(token, guildId, req.body?.autorole);
+
+    if (problem) {
+      return res.status(problem.status).json({ error: problem.error });
+    }
 
     const settings = await saveGuildSettings(guildId, req.body);
 

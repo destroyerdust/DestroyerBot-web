@@ -4,6 +4,7 @@
  */
 
 import GuildSettings from '../../models/GuildSettings.js';
+import SavedMemberRoles from '../../models/SavedMemberRoles.js';
 
 const EDITABLE_FIELDS = [
   'prefix',
@@ -18,6 +19,11 @@ const EDITABLE_FIELDS = [
   'logs.channelId',
   'logs.messageCreate',
   'logs.messageDelete',
+  'autorole.enabled',
+  'autorole.roleIds',
+  'autorole.botRoleIds',
+  'autorole.delayMinutes',
+  'autorole.restoreEnabled',
 ];
 
 /**
@@ -42,6 +48,7 @@ export async function loadGuildSettings(guildId) {
 
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
+ * Autorole changes must pass checkAutorole first. Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *
  * @param {string} guildId - Discord guild (server) ID
@@ -55,11 +62,15 @@ export async function saveGuildSettings(guildId, body) {
     if (value !== undefined) update[path] = value;
   }
   if (body?.logs?.enabled === false) update['logs.channelId'] = null;
+  for (const path of ['autorole.roleIds', 'autorole.botRoleIds']) {
+    if (update[path]) update[path] = [...new Set(update[path])];
+  }
 
   const doc = await GuildSettings.findOneAndUpdate(
     { guildId },
     { $set: update },
     { returnDocument: 'after', upsert: true, runValidators: true }
   );
+  if (update['autorole.restoreEnabled'] === false) await SavedMemberRoles.deleteMany({ guildId });
   return toResponse(doc);
 }

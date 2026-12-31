@@ -55,6 +55,41 @@ const welcomeSettingsSchema = new mongoose.Schema({
 })
 
 /**
+ * Subdocument schema for autorole settings. The bot has the same fields and limits.
+ *
+ * @typedef {Object} AutoroleSettings
+ * @property {boolean} enabled - Whether new members and bots get roles
+ * @property {string[]} roleIds - Roles for new members
+ * @property {string[]} botRoleIds - Roles for new bots
+ * @property {number} delayMinutes - Minutes to wait before members get their roles
+ * @property {boolean} restoreEnabled - Whether returning members get their old roles back
+ */
+const autoroleSettingsSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false,
+  },
+  roleIds: {
+    type: [String],
+    default: [],
+  },
+  botRoleIds: {
+    type: [String],
+    default: [],
+  },
+  delayMinutes: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 10080,
+  },
+  restoreEnabled: {
+    type: Boolean,
+    default: false,
+  },
+}, { _id: false })
+
+/**
  * Main schema for guild bot settings.
  * Stores all configuration options for a Discord guild's bot behavior.
  *
@@ -68,6 +103,7 @@ const welcomeSettingsSchema = new mongoose.Schema({
  * @property {boolean} logModeration - Log moderation actions (kicks, bans, etc.)
  * @property {LogSettings} logs - Logging configuration subdocument
  * @property {WelcomeSettings} welcome - Welcome message configuration subdocument
+ * @property {AutoroleSettings} autorole - Autorole configuration subdocument
  * @property {Date} createdAt - Document creation timestamp (auto-generated)
  * @property {Date} updatedAt - Document last update timestamp (auto-generated)
  */
@@ -104,6 +140,7 @@ const guildSettingsSchema = new mongoose.Schema({
   },
   logs: { type: logSettingsSchema, default: () => ({}) },
   welcome: { type: welcomeSettingsSchema, default: () => ({}) },
+  autorole: { type: autoroleSettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });

@@ -83,6 +83,58 @@
           </div>
         </SettingCard>
 
+        <SettingCard title="Autorole" description="Give new members and bots roles when they join">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Give roles automatically</span>
+            <ToggleSwitch
+              v-model="settings.autorole.enabled"
+              aria-label="Give roles automatically"
+            />
+          </div>
+          <p v-if="roleWarning" class="flex items-start gap-2 text-sm text-accent">
+            <AppIcon name="warning" class="mt-0.5" />
+            {{ roleWarning }}
+          </p>
+          <RoleSelector
+            v-model="settings.autorole.roleIds"
+            :roles="roles"
+            label="Roles for new members"
+          />
+          <RoleSelector
+            v-model="settings.autorole.botRoleIds"
+            :roles="roles"
+            label="Roles for new bots"
+          />
+          <div class="space-y-2">
+            <label for="autorole-delay" class="block text-sm text-soft">Delay in minutes</label>
+            <input
+              id="autorole-delay"
+              v-model.number="settings.autorole.delayMinutes"
+              type="number"
+              min="0"
+              max="10080"
+              step="1"
+              required
+              class="field w-32"
+              aria-describedby="autorole-delay-help"
+            />
+            <p id="autorole-delay-help" class="text-xs text-faint">
+              0 gives roles right away, 10080 is 7 days. Bots never wait
+            </p>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Give returning members their old roles</span>
+            <ToggleSwitch
+              v-model="settings.autorole.restoreEnabled"
+              aria-label="Give returning members their old roles"
+            />
+          </div>
+          <p class="text-xs text-faint">
+            Admin and moderation roles are never given back. Turning this off deletes the saved
+            roles
+          </p>
+        </SettingCard>
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -185,6 +237,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import GuildIcon from '@/components/ui/GuildIcon.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
+import RoleSelector from '@/components/ui/RoleSelector.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
 const route = useRoute()
@@ -223,6 +276,12 @@ const loggingOut = ref(false)
  * @property {string|null} logs.channelId - Discord channel ID for logs
  * @property {boolean} logs.messageCreate - Whether to log message creation events
  * @property {boolean} logs.messageDelete - Whether to log message deletion events
+ * @property {Object} autorole - Roles given out when someone joins
+ * @property {boolean} autorole.enabled - Whether roles are given out
+ * @property {string[]} autorole.roleIds - Roles for new members, up to 5
+ * @property {string[]} autorole.botRoleIds - Roles for new bots, up to 5
+ * @property {number} autorole.delayMinutes - Minutes before members get their roles
+ * @property {boolean} autorole.restoreEnabled - Whether returning members get their old roles
  */
 
 // Guild settings state
@@ -247,11 +306,30 @@ const settings = ref({
     messageCreate: true,
     messageDelete: true,
   },
+  autorole: {
+    enabled: false,
+    roleIds: [],
+    botRoleIds: [],
+    delayMinutes: 0,
+    restoreEnabled: false,
+  },
 })
+
+// The value on the server when the settings were last loaded or saved
+let savedRestoreEnabled = false
+
+const applySettings = loaded => {
+  settings.value = { ...settings.value, ...loaded }
+  savedRestoreEnabled = settings.value.autorole.restoreEnabled
+}
 
 // Channel selection state
 const channels = ref([])
 const channelWarning = ref('')
+
+// Role selection state
+const roles = ref([])
+const roleWarning = ref('')
 
 const fetchGuildSettings = async () => {
   loading.value = true
@@ -265,9 +343,7 @@ const fetchGuildSettings = async () => {
     if (response.ok) {
       const data = await response.json()
       guild.value = data.guild
-      if (data.settings) {
-        settings.value = { ...settings.value, ...data.settings }
-      }
+      applySettings(data.settings)
     } else {
       error.value = 'Could not load the settings for this server'
     }
@@ -305,7 +381,27 @@ const fetchGuildChannels = async () => {
   }
 }
 
+const fetchGuildRoles = async () => {
+  try {
+    const response = await fetch(`/api/guilds/${guildId}/roles`, {
+      credentials: 'include',
+    })
+    if (!response.ok) throw new Error(`Status ${response.status}`)
+
+    const data = await response.json()
+    roles.value = data.roles
+    roleWarning.value = data.warning ?? ''
+  } catch (err) {
+    console.error('Error fetching guild roles:', err)
+    roleWarning.value = 'Could not load the roles'
+  }
+}
+
 const saveSettings = async () => {
+  const autorole = { ...settings.value.autorole }
+  // Sending false deletes the saved roles, so an old tab must not send a value nobody changed in it
+  if (autorole.restoreEnabled === savedRestoreEnabled) delete autorole.restoreEnabled
+
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
       method: 'POST',
@@ -313,15 +409,18 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify(settings.value),
+      body: JSON.stringify({ ...settings.value, autorole }),
     })
 
     if (response.ok) {
       const data = await response.json()
-      settings.value = { ...settings.value, ...data.settings }
+      applySettings(data.settings)
       showNotification('Settings saved', 'success')
     } else {
-      showNotification('Could not save settings', 'error')
+      // These two explain what to change. Other errors are not meant for users
+      const explained = [400, 502].includes(response.status)
+      const { error: reason } = explained ? await response.json().catch(() => ({})) : {}
+      showNotification(reason ?? 'Could not save settings', 'error')
     }
   } catch (err) {
     console.error('Error saving settings:', err)
@@ -350,6 +449,6 @@ const handleLogout = async () => {
 
 onMounted(async () => {
   await fetchGuildSettings()
-  await fetchGuildChannels()
+  await Promise.all([fetchGuildChannels(), fetchGuildRoles()])
 })
 </script>

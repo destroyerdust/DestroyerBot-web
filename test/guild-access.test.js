@@ -7,6 +7,7 @@ import ChannelCache from '../models/ChannelCache.js'
 import listGuilds from '../api/guilds/index.js'
 import getGuild from '../api/guilds/[guildId]/index.js'
 import getChannels from '../api/guilds/[guildId]/channels.js'
+import getRoles from '../api/guilds/[guildId]/roles.js'
 import saveSettings from '../api/guilds/[guildId]/settings.js'
 
 const MANAGE_GUILD = '32'
@@ -119,6 +120,7 @@ test('every guild endpoint requires Manage Server or Administrator', async () =>
   for (const [name, handler, method] of [
     ['details', getGuild, 'GET'],
     ['channels', getChannels, 'GET'],
+    ['roles', getRoles, 'GET'],
     ['settings', saveSettings, 'POST'],
   ]) {
     const as = async (token, guildId = 'victim-guild') =>
