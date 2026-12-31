@@ -3,37 +3,15 @@ import Cookies from 'js-cookie'
 
 /**
  * Composable for Discord authentication management
- * Handles user session, Discord OAuth URL generation, and avatar computation
+ * Handles user session, login URL, and avatar computation
  * @returns {Object} Authentication state and methods
  */
 export function useAuth() {
   const user = ref(null)
   const loading = ref(true)
 
-  /**
-   * Discord Client ID from environment variable or fallback
-   */
-  const DISCORD_CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID || '773000914319048736'
-
-  /**
-   * Generates Discord OAuth authorization URL
-   * @returns {string} Full Discord OAuth URL with proper parameters
-   */
-  const discordAuthUrl = computed(() => {
-    // SSR-safe check for window
-    if (typeof window === 'undefined') return '#'
-
-    const params = new URLSearchParams({
-      client_id: DISCORD_CLIENT_ID,
-      redirect_uri: `${window.location.origin}/api/auth/discord`,
-      response_type: 'code',
-      scope: 'identify email guilds',
-      // TODO: generate a cryptographically random state tied to the user session
-      state: window.location.origin, // placeholder until proper CSRF state handling is wired up
-    })
-
-    return `https://discord.com/api/oauth2/authorize?${params.toString()}`
-  })
+  /** Server endpoint that starts the Discord login */
+  const discordAuthUrl = '/api/auth/login'
 
   /**
    * Computes user avatar URL from Discord CDN

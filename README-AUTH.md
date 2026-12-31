@@ -14,8 +14,8 @@ This project now includes Discord OAuth 2.0 authentication with a dashboard page
 ### Backend (Port 3000)
 - **Express Server**: Handles OAuth callbacks and session management
 - **CORS**: Configured to accept requests from both port 5173 and 4173
-- **Dynamic Redirects**: Automatically redirects to the correct frontend port
 - **Endpoints**:
+  - `GET /api/auth/login` - Starts the Discord login
   - `GET /api/auth/discord` - Discord OAuth callback
   - `GET /api/auth/logout` - Logout endpoint
   - `GET /health` - Health check
@@ -53,7 +53,6 @@ npm run server
 **Note**:
 - Both servers must be running for authentication to work properly.
 - The backend server automatically supports both dev (5173) and preview (4173) ports.
-- Redirects after login/logout will automatically use the correct port via OAuth state parameter.
 
 ## Testing the Authentication Flow
 
@@ -68,10 +67,10 @@ npm run server
 
 ### Authentication Flow
 1. User clicks "Login with Discord"
-2. Redirected to Discord OAuth page
+2. `/api/auth/login` sets a random `oauth_state` cookie and redirects to Discord
 3. User authorizes the application
 4. Discord redirects to `http://localhost:3000/api/auth/discord?code=...`
-5. Backend exchanges code for access token
+5. Backend checks that `state` matches the cookie, then exchanges code for access token
 6. Backend fetches user data from Discord API
 7. Backend sets cookies with user information
 8. Backend redirects to frontend dashboard
@@ -114,8 +113,9 @@ To use this authentication:
 
 ### Security Features
 - HttpOnly cookies for session management
-- CORS configured for local development
-- Secure cookie attributes (SameSite=Lax)
+- CORS allows only the local development origins
+- Cookies are Secure and SameSite=Lax
+- OAuth state is random and checked on every login
 
 ## Production Deployment
 
@@ -124,8 +124,7 @@ For production, you'll need to:
 2. Add the production redirect URI to Discord application settings
 3. Update hardcoded URLs in the frontend components
 4. Use proper session management (e.g., JWT, Redis)
-5. Configure CORS for production domain
-6. Use HTTPS for secure cookies
+5. Use HTTPS, because the auth cookies are Secure
 
 ## Dependencies
 

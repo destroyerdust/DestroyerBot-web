@@ -21,7 +21,7 @@ dotenv.config({ path: '.env.local' });
  *
  * Required Query Parameters:
  * @param {string} req.query.code - Discord OAuth authorization code
- * @param {string} [req.query.state] - Optional state parameter containing origin URL
+ * @param {string} req.query.state - Random state that must match the oauth_state cookie
  *
  * Required Environment Variables:
  * - DISCORD_CLIENT_ID: Discord application client ID
@@ -29,7 +29,7 @@ dotenv.config({ path: '.env.local' });
  * - DISCORD_REDIRECT_URI: OAuth redirect URI (must match Discord app settings)
  *
  * OAuth Flow Steps:
- * 1. Validates authorization code and environment variables
+ * 1. Validates authorization code, state and environment variables
  * 2. Exchanges code for Discord access token (POST /oauth2/token)
  * 3. Fetches user information using access token (GET /users/@me)
  * 4. Creates session cookies with user data and access token
@@ -41,24 +41,24 @@ dotenv.config({ path: '.env.local' });
  * - All cookies expire after 7 days
  *
  * Error Responses:
- * - 400: Missing authorization code or token exchange failed
+ * - 400: Missing authorization code, state mismatch or token exchange failed
  * - 500: Server configuration error (missing environment variables)
  *
  * @async
  * @param {Object} req - Vercel serverless request object
  * @param {Object} req.query - Query parameters
  * @param {string} req.query.code - Discord OAuth authorization code
- * @param {string} [req.query.state] - Origin URL for post-login redirect
+ * @param {string} req.query.state - Random state from /api/auth/login
  * @param {Object} req.headers - Request headers
  * @param {Object} res - Vercel serverless response object
  * @returns {Promise<void>} Sends 302 redirect to dashboard or JSON error response
  *
  * @example
  * // Discord redirects user to:
- * // GET /api/auth/discord?code=ABC123&state=http%3A%2F%2Flocalhost%3A3000
+ * // GET /api/auth/discord?code=ABC123&state=9f2c...
  * //
  * // Handler exchanges code for token, creates session, redirects to:
- * // 302 Redirect to http://localhost:3000/dashboard
+ * // 302 Redirect to /dashboard
  * //
  * // Cookies set:
  * // discord_user=%7B%22id%22%3A%22123456%22%2C...
@@ -69,6 +69,11 @@ async function handler(req, res) {
 
   if (!code) {
     return res.status(400).json({ error: 'No code provided' });
+  }
+
+  // Must match the cookie set by /api/auth/login
+  if (!state || state !== req.cookies?.oauth_state) {
+    return res.status(400).json({ error: 'Login expired or was not started from this site. Please log in again.' });
   }
 
   // Validate required environment variables
@@ -94,8 +99,7 @@ async function handler(req, res) {
       referer: req.headers.referer
     });
     console.log('  Query Params:', {
-      code: code?.substring(0, 10) + '...',
-      state
+      code: code?.substring(0, 10) + '...'
     });
     console.log('  Environment:', {
       clientId,
@@ -174,28 +178,7 @@ async function handler(req, res) {
 
     setAuthCookies(res, userInfo, accessToken);
 
-    // Redirect to dashboard - use state parameter (contains origin from frontend)
-    let redirectUrl = 'http://localhost:3000'; // default fallback
-
-    // Use state parameter which contains window.location.origin from frontend
-    if (state) {
-      const decodedState = decodeURIComponent(state);
-      // Basic validation: must be http/https URL
-      if (decodedState.startsWith('http://') || decodedState.startsWith('https://')) {
-        redirectUrl = decodedState;
-      }
-    } else {
-      // Fallback to referer if state not provided
-      const referer = req.headers.referer;
-      if (referer) {
-        const origin = referer.match(/^https?:\/\/[^\/]+/)?.[0];
-        if (origin) {
-          redirectUrl = origin;
-        }
-      }
-    }
-
-    res.redirect(`${redirectUrl}/dashboard`);
+    res.redirect('/dashboard');
   } catch (error) {
     console.error('Discord OAuth error:', error);
     res.status(500).json({ error: 'Internal server error' });
