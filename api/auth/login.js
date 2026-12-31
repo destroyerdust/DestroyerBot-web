@@ -36,6 +36,8 @@ export default function handler(req, res) {
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: 'identify email guilds',
+    // Discord's default, consent, asks returning users to approve again
+    prompt: 'none',
     state,
   });
 
