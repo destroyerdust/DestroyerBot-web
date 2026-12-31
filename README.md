@@ -44,9 +44,8 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 ### User Dashboard
 - **Discord Authentication** - Secure OAuth 2.0 login flow
 - **User Profile Display** - Shows Discord avatar, username, email, and user ID
-- **Dashboard Stats** - Displays server count, commands used, and premium status
+- **Server List** - Counts the servers you can manage and shows whether you are the owner or a manager
 - **Guild Management** - View and configure settings for servers where you have admin permissions
-- **Quick Actions** - Add bot to server and manage server settings
 - **Session Management** - Cookie-based authentication with 7-day expiration
 - **Logout Functionality** - Secure session termination with error handling and loading states
 
