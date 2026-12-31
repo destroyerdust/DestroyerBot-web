@@ -56,72 +56,80 @@
         {{ searchQuery ? `${filteredCommands.length} commands found` : '' }}
       </p>
 
-      <ul class="mt-6 border-b border-line">
-        <li
-          v-for="command in filteredCommands"
-          :key="command.name"
-          class="relative border-t border-line"
-        >
-          <details class="group">
-            <summary
-              class="grid cursor-pointer list-none grid-cols-[1rem_1fr] gap-x-3 gap-y-1 py-4 pr-12 transition-colors hover:bg-card lg:grid-cols-[1rem_14rem_1fr_15rem] lg:gap-x-4 [&::-webkit-details-marker]:hidden"
+      <section v-for="group in commandGroups" :key="group.name" class="mt-10">
+        <h3 class="text-sm font-medium">
+          <span v-if="activeCategory === 'all'" class="mr-2 font-normal text-faint">{{
+            group.category
+          }}</span>
+          {{ group.name }}
+        </h3>
+        <ul class="mt-3 border-b border-line">
+          <li
+            v-for="command in group.commands"
+            :key="command.name"
+            class="relative border-t border-line"
+          >
+            <details class="group">
+              <summary
+                class="grid cursor-pointer list-none grid-cols-[1rem_1fr] gap-x-3 gap-y-1 py-4 pr-12 transition-colors hover:bg-card lg:grid-cols-[1rem_14rem_1fr_15rem] lg:gap-x-4 [&::-webkit-details-marker]:hidden"
+              >
+                <AppIcon
+                  name="chevron-right"
+                  class="mt-1 text-faint transition-transform group-open:rotate-90"
+                />
+                <code class="font-mono text-sm leading-6">/{{ command.name }}</code>
+                <span class="col-start-2 text-sm leading-6 text-soft lg:col-start-auto">{{
+                  command.description
+                }}</span>
+                <span
+                  v-if="command.permissions"
+                  class="col-start-2 text-xs leading-6 text-faint lg:col-start-auto lg:text-right"
+                  >{{ command.permissions }}</span
+                >
+              </summary>
+
+              <div class="space-y-4 pr-12 pb-6 pl-7 text-sm lg:pl-68">
+                <dl v-if="command.parameters?.length" class="space-y-2">
+                  <div
+                    v-for="param in command.parameters"
+                    :key="param.name"
+                    class="grid gap-x-4 sm:grid-cols-[9rem_1fr]"
+                  >
+                    <dt class="font-mono leading-6">{{ param.name }}</dt>
+                    <dd class="leading-6 text-soft">
+                      {{ param.description }}
+                      <span v-if="param.required" class="text-accent">Required</span>
+                    </dd>
+                  </div>
+                </dl>
+                <div v-if="command.examples?.length">
+                  <p class="text-xs text-faint">Examples</p>
+                  <code
+                    v-for="example in command.examples"
+                    :key="example"
+                    class="mt-1 block font-mono leading-6 break-words"
+                    >{{ example }}</code
+                  >
+                </div>
+              </div>
+            </details>
+
+            <button
+              @click="copyCommand(command.name)"
+              class="absolute top-3 right-1 flex size-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-raised hover:text-ink"
+              :aria-label="copiedCommand === command.name ? 'Copied' : `Copy /${command.name}`"
             >
               <AppIcon
-                name="chevron-right"
-                class="mt-1 text-faint transition-transform group-open:rotate-90"
+                :name="copiedCommand === command.name ? 'check' : 'copy'"
+                :class="copiedCommand === command.name && 'text-positive'"
               />
-              <code class="font-mono text-sm leading-6">/{{ command.name }}</code>
-              <span class="col-start-2 text-sm leading-6 text-soft lg:col-start-auto">{{
-                command.description
-              }}</span>
-              <span
-                v-if="command.permissions"
-                class="col-start-2 text-xs leading-6 text-faint lg:col-start-auto lg:text-right"
-                >{{ command.permissions }}</span
-              >
-            </summary>
-
-            <div class="space-y-4 pr-12 pb-6 pl-7 text-sm lg:pl-68">
-              <dl v-if="command.parameters?.length" class="space-y-2">
-                <div
-                  v-for="param in command.parameters"
-                  :key="param.name"
-                  class="grid gap-x-4 sm:grid-cols-[9rem_1fr]"
-                >
-                  <dt class="font-mono leading-6">{{ param.name }}</dt>
-                  <dd class="leading-6 text-soft">
-                    {{ param.description }}
-                    <span v-if="param.required" class="text-accent">Required</span>
-                  </dd>
-                </div>
-              </dl>
-              <div v-if="command.examples?.length">
-                <p class="text-xs text-faint">Examples</p>
-                <code
-                  v-for="example in command.examples"
-                  :key="example"
-                  class="mt-1 block font-mono leading-6 break-words"
-                  >{{ example }}</code
-                >
-              </div>
-            </div>
-          </details>
-
-          <button
-            @click="copyCommand(command.name)"
-            class="absolute top-3 right-1 flex size-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-raised hover:text-ink"
-            :aria-label="copiedCommand === command.name ? 'Copied' : `Copy /${command.name}`"
-          >
-            <AppIcon
-              :name="copiedCommand === command.name ? 'check' : 'copy'"
-              :class="copiedCommand === command.name && 'text-positive'"
-            />
-          </button>
-        </li>
-        <li v-if="filteredCommands.length === 0" class="border-t border-line py-12 text-soft">
-          No commands match this search
-        </li>
-      </ul>
+            </button>
+          </li>
+        </ul>
+      </section>
+      <p v-if="filteredCommands.length === 0" class="mt-10 border-t border-line py-12 text-soft">
+        No commands match this search
+      </p>
 
       <h3 class="mt-16 text-lg font-medium">Using commands</h3>
       <dl class="mt-6 grid gap-x-12 gap-y-6 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -184,11 +192,24 @@ const filteredCommands = computed(() => {
       cmd =>
         cmd.name.toLowerCase().includes(query) ||
         cmd.description.toLowerCase().includes(query) ||
-        cmd.category.toLowerCase().includes(query)
+        cmd.category.toLowerCase().includes(query) ||
+        cmd.subcategory.toLowerCase().includes(query)
     )
   }
 
   return filtered
+})
+
+const commandGroups = computed(() => {
+  const groups = []
+  for (const command of filteredCommands.value) {
+    if (groups.at(-1)?.name !== command.subcategory) {
+      const category = categories.find(({ id }) => id === command.category).name
+      groups.push({ name: command.subcategory, category, commands: [] })
+    }
+    groups.at(-1).commands.push(command)
+  }
+  return groups
 })
 
 const totalCommands = computed(() => commands.length)

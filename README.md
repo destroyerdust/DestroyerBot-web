@@ -33,10 +33,11 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Hero with a sample `#mod-logs` channel showing what the bot posts
 - **Discord OAuth Login** - "Log in with Discord" button initiates authentication
 - Bot description and technical details (Discord.js v14, Node.js)
-- Searchable command list with category filters:
-  - Utility: `/ping`, `/user-info`, `/server-info`, `/weather`
-  - Gaming: `/rio`, `/wow`, `/archidekt`, `/roll`, `/pokemon`
-  - Administrator: `/log`, `/permission`, `/togglecommand`, `/welcome`
+- Searchable command list with category filters and subcategory headings:
+  - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/permission`, `/togglecommand`
+  - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
+  - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
 - Responsive dark theme
 
