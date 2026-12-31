@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test",
     "format": "prettier --write \"src/**/*.{js,vue,css,html}\"",
     "format:check": "prettier --check \"src/**/*.{js,vue,css,html}\"",
     "vercel-dev": "vercel dev"

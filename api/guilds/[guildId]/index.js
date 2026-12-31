@@ -7,7 +7,7 @@
 
 import { corsMiddleware } from '../../lib/cors.js';
 import { requireAuth } from '../../lib/auth.js';
-import { getCachedUserGuilds } from '../../lib/discord.js';
+import { getManageableGuild } from '../../lib/discord.js';
 import { connectToDatabase } from '../../lib/db.js';
 import GuildSettings from '../../../models/GuildSettings.js';
 
@@ -18,7 +18,6 @@ import GuildSettings from '../../../models/GuildSettings.js';
  * HTTP Method: GET only
  *
  * Authentication: Required (via cookies)
- * - Requires discord_session cookie
  * - Requires discord_token cookie
  *
  * URL Parameters:
@@ -85,7 +84,7 @@ import GuildSettings from '../../../models/GuildSettings.js';
  *
  * @example
  * // Request: GET /api/guilds/123456789
- * // Cookies: discord_session=..., discord_token=...
+ * // Cookies: discord_token=...
  * // Response: 200 OK
  * // {
  * //   "guild": {
@@ -119,28 +118,12 @@ async function handler(req, res) {
 
   try {
     // Check authentication
-    const { token, userId } = requireAuth(req);
+    const { token } = requireAuth(req);
 
-    // Fetch user's guilds with caching
-    const result = await getCachedUserGuilds(token, userId);
-
-    if (result.error) {
-      return res.status(result.status || 500).json({ error: 'Failed to fetch guilds' });
-    }
-
-    const guilds = result.guilds;
-    const guild = guilds.find(g => g.id === guildId);
+    const { guild, status, error } = await getManageableGuild(token, guildId);
 
     if (!guild) {
-      return res.status(404).json({ error: 'Guild not found or no access' });
-    }
-
-    // Check if user has MANAGE_GUILD permission
-    const MANAGE_GUILD = 0x00000020;
-    const permissions = parseInt(guild.permissions);
-
-    if ((permissions & MANAGE_GUILD) !== MANAGE_GUILD && (permissions & 0x00000008) !== 0x00000008) {
-      return res.status(403).json({ error: 'Insufficient permissions' });
+      return res.status(status).json({ error });
     }
 
     // Connect to database and get stored settings

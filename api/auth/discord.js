@@ -36,7 +36,6 @@ dotenv.config({ path: '.env.local' });
  * 5. Redirects to /dashboard on the frontend
  *
  * Side effects:
- * - Creates discord_session cookie (HTTP-only, base64-encoded user info)
  * - Creates discord_user cookie (client-accessible, URL-encoded JSON)
  * - Creates discord_token cookie (HTTP-only, Discord access token)
  * - All cookies expire after 7 days
@@ -62,7 +61,6 @@ dotenv.config({ path: '.env.local' });
  * // 302 Redirect to http://localhost:3000/dashboard
  * //
  * // Cookies set:
- * // discord_session=eyJpZCI6IjEyMzQ1Ni... (HTTP-only)
  * // discord_user=%7B%22id%22%3A%22123456%22%2C...
  * // discord_token=abc123token... (HTTP-only)
  */
@@ -174,11 +172,7 @@ async function handler(req, res) {
     // Store access token for API calls (encrypted in production)
     const accessToken = tokenData.access_token;
 
-    // Create a simple session token (in production, use proper JWT or session management)
-    const sessionToken = Buffer.from(JSON.stringify(userInfo)).toString('base64');
-
-    // Set cookie with session data using shared utility
-    setAuthCookies(res, sessionToken, userInfo, accessToken);
+    setAuthCookies(res, userInfo, accessToken);
 
     // Redirect to dashboard - use state parameter (contains origin from frontend)
     let redirectUrl = 'http://localhost:3000'; // default fallback
