@@ -169,6 +169,13 @@ test('turning restoring off deletes the saved roles of this server only', async 
   assert.deepEqual(deletedFor, [GUILD])
 })
 
+test('a save that leaves restoring out keeps the saved roles', async () => {
+  stored.autorole = { restoreEnabled: true }
+  await save({ delayMinutes: 5 })
+  assert.equal(stored.autorole.restoreEnabled, true)
+  assert.deepEqual(deletedFor, [])
+})
+
 test('the role list says what the bot can give out and what the user can pick', async () => {
   const { status, body } = await request(getRoles, 'GET')
   assert.equal(status, 200)
@@ -199,4 +206,11 @@ test('the role list explains that the bot role is too low when there is nothing 
   const { body } = await request(getRoles, 'GET')
   assert.ok(body.roles.every(({ botCanGive }) => !botCanGive))
   assert.match(body.warning, /move the bot's role above/)
+})
+
+test('the role list explains that the role of the user is too low when they cannot pick any', async () => {
+  discord[`Bot bot-token /guilds/${GUILD}/members/admin`].roles = []
+  const { body } = await request(getRoles, 'GET')
+  assert.ok(body.roles.some(({ botCanGive }) => botCanGive))
+  assert.match(body.warning, /below your own highest role/)
 })

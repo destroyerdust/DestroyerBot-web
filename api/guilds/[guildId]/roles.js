@@ -16,7 +16,7 @@ import { getGuildRoles } from '../../_lib/autorole.js';
  * Environment Variables: BOT_TOKEN
  *
  * Response: { roles: [{ id, name, botCanGive, userCanPick }], warning?: string }
- * `warning` is set when the bot can't give out any role. When Discord does not answer, `roles` is empty too.
+ * `warning` is set when there is no role to pick, or the bot can't give out roles. When Discord does not answer, `roles` is empty too.
  *
  * Error Responses: 400 no guild ID, 401 not authenticated, 403 no permission,
  * 404 guild not found or no access, 405 not a GET request
@@ -54,6 +54,8 @@ async function handler(req, res) {
     } else if (!roles.some(role => role.botCanGive)) {
       warning =
         "No roles to offer. In Discord, move the bot's role above the roles you want to give out.";
+    } else if (!roles.some(role => role.botCanGive && role.userCanPick)) {
+      warning = 'No roles to offer. You can only pick roles below your own highest role.';
     }
 
     return res.status(200).json({ roles, ...(warning && { warning }) });

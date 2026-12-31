@@ -315,6 +315,14 @@ const settings = ref({
   },
 })
 
+// The value on the server when the settings were last loaded or saved
+let savedRestoreEnabled = false
+
+const applySettings = loaded => {
+  settings.value = { ...settings.value, ...loaded }
+  savedRestoreEnabled = settings.value.autorole.restoreEnabled
+}
+
 // Channel selection state
 const channels = ref([])
 const channelWarning = ref('')
@@ -335,9 +343,7 @@ const fetchGuildSettings = async () => {
     if (response.ok) {
       const data = await response.json()
       guild.value = data.guild
-      if (data.settings) {
-        settings.value = { ...settings.value, ...data.settings }
-      }
+      applySettings(data.settings)
     } else {
       error.value = 'Could not load the settings for this server'
     }
@@ -392,6 +398,10 @@ const fetchGuildRoles = async () => {
 }
 
 const saveSettings = async () => {
+  const autorole = { ...settings.value.autorole }
+  // Sending false deletes the saved roles, so an old tab must not send a value nobody changed in it
+  if (autorole.restoreEnabled === savedRestoreEnabled) delete autorole.restoreEnabled
+
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
       method: 'POST',
@@ -399,12 +409,12 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify(settings.value),
+      body: JSON.stringify({ ...settings.value, autorole }),
     })
 
     if (response.ok) {
       const data = await response.json()
-      settings.value = { ...settings.value, ...data.settings }
+      applySettings(data.settings)
       showNotification('Settings saved', 'success')
     } else {
       // These two explain what to change. Other errors are not meant for users
