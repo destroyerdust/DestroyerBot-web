@@ -98,7 +98,8 @@ DestroyerBot-web/
 │   │   ├── HomeView.vue           # Home page container
 │   │   ├── DashboardView.vue      # User dashboard (authenticated)
 │   │   ├── GuildSettingsView.vue  # Guild settings page
-│   │   └── TermsView.vue          # Terms of service
+│   │   ├── TermsView.vue          # Terms of service
+│   │   └── PrivacyView.vue        # Privacy policy
 │   │
 │   ├── composables/               # Vue composables
 │   │   ├── useAuth.js             # Authentication logic
@@ -125,7 +126,7 @@ DestroyerBot-web/
 
 ### Key Features:
 - Component-based architecture with Vue 3 Composition API
-- Vue Router for SPA navigation (`/`, `/dashboard`, `/guild/:id`, and `/terms` routes)
+- Vue Router for SPA navigation (`/`, `/dashboard`, `/guild/:id`, `/terms`, and `/privacy` routes)
 - Vercel serverless functions for both development and production
 - MongoDB integration with connection caching for serverless
 - Cookie-based session management with error handling

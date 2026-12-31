@@ -1,14 +1,5 @@
 <template>
-  <header class="border-b border-line bg-deep">
-    <div class="mx-auto flex h-14 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
-      <RouterLink to="/" class="font-semibold">DestroyerBot</RouterLink>
-    </div>
-  </header>
-
-  <main
-    class="mx-auto max-w-3xl px-4 py-16 text-soft sm:px-6 [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:text-xl [&_h2]:font-medium [&_h2]:text-ink [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5"
-  >
-    <h1 class="section-title text-ink">Terms of service</h1>
+  <LegalPage title="Terms of service">
     <p>Effective <time datetime="2026-12-31">December 31, 2026</time></p>
 
     <p>
@@ -53,27 +44,11 @@
       <li>Present the service as your own or as an official Discord product.</li>
     </ul>
 
-    <h2>Data the service uses</h2>
-    <ul>
-      <li>
-        When you log in, Discord gives us your user ID, username, avatar, email address and server
-        list. Your profile and login token are kept in cookies in your browser for up to 7 days.
-        Your server list is cached in our database for about 10 minutes.
-      </li>
-      <li>
-        We store the settings of each server that uses the bot. They stay in our database after the
-        bot is removed.
-      </li>
-      <li>
-        If you save Archidekt decks with the bot, we store them with your Discord user ID. If a
-        server turns on role restore, we store the roles of members who leave for up to 90 days.
-      </li>
-      <li>
-        The bot's technical logs include server, channel, message and user IDs, and some usernames.
-        The website uses Vercel Analytics to count visits.
-      </li>
-    </ul>
-    <p>To ask for your data to be deleted, use the contact details below.</p>
+    <h2>Your data</h2>
+    <p>
+      Our <RouterLink to="/privacy">privacy policy</RouterLink> explains what data the service uses,
+      how long we keep it and how to ask for it to be deleted.
+    </p>
 
     <h2>Other services</h2>
     <p>
@@ -131,11 +106,9 @@
         >website repository</a
       >. Issues are public, so do not include private information.
     </p>
-  </main>
-
-  <Footer />
+  </LegalPage>
 </template>
 
 <script setup>
-import Footer from '@/components/home/Footer.vue'
+import LegalPage from '@/components/ui/LegalPage.vue'
 </script>

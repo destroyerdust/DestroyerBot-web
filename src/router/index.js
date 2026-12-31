@@ -6,6 +6,7 @@ const Home = () => import('../views/HomeView.vue')
 const Dashboard = () => import('../views/DashboardView.vue')
 const GuildSettings = () => import('../views/GuildSettingsView.vue')
 const Terms = () => import('../views/TermsView.vue')
+const Privacy = () => import('../views/PrivacyView.vue')
 
 const routes = [
   {
@@ -41,6 +42,15 @@ const routes = [
     component: Terms,
     meta: {
       title: 'Terms of service - DestroyerBot',
+      requiresAuth: false,
+    },
+  },
+  {
+    path: '/privacy',
+    name: 'Privacy',
+    component: Privacy,
+    meta: {
+      title: 'Privacy policy - DestroyerBot',
       requiresAuth: false,
     },
   },
