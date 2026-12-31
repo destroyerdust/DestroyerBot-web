@@ -52,7 +52,8 @@
       </li>
       <li>
         <strong>Leveling.</strong> If a server turns on leveling, we store each active member's user
-        ID, XP and the time they last earned XP. We do not store the text of their messages.
+        ID, XP, the time they last earned XP and the time they joined the server. We do not store
+        the text of their messages.
       </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
