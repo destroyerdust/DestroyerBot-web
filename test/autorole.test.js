@@ -192,3 +192,11 @@ test('the role list warns when the bot has no Manage Roles permission or is not 
   assert.deepEqual([status, body.roles], [200, []])
   assert.ok(body.warning)
 })
+
+test('the role list explains that the bot role is too low when there is nothing to give out', async () => {
+  const bot = discord[`Bot bot-token /guilds/${GUILD}`].roles.find(({ id }) => id === '10')
+  bot.position = 0
+  const { body } = await request(getRoles, 'GET')
+  assert.ok(body.roles.every(({ botCanGive }) => !botCanGive))
+  assert.match(body.warning, /move the bot's role above/)
+})

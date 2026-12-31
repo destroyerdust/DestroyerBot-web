@@ -16,7 +16,7 @@ import { getGuildRoles } from '../../_lib/autorole.js';
  * Environment Variables: BOT_TOKEN
  *
  * Response: { roles: [{ id, name, botCanGive, userCanPick }], warning?: string }
- * When Discord does not answer, `roles` is empty and `warning` is set.
+ * `warning` is set when the bot can't give out any role. When Discord does not answer, `roles` is empty too.
  *
  * Error Responses: 400 no guild ID, 401 not authenticated, 403 no permission,
  * 404 guild not found or no access, 405 not a GET request
@@ -48,12 +48,15 @@ async function handler(req, res) {
 
     const { roles, botCanManageRoles } = await getGuildRoles(token, guildId);
 
-    return res.status(200).json({
-      roles,
-      ...(!botCanManageRoles && {
-        warning: "The bot can't give out roles, because it has no Manage Roles permission.",
-      }),
-    });
+    let warning;
+    if (!botCanManageRoles) {
+      warning = "The bot can't give out roles, because it has no Manage Roles permission.";
+    } else if (!roles.some(role => role.botCanGive)) {
+      warning =
+        "No roles to offer. In Discord, move the bot's role above the roles you want to give out.";
+    }
+
+    return res.status(200).json({ roles, ...(warning && { warning }) });
   } catch (error) {
     if (error.message === 'Not authenticated') {
       return res.status(401).json({ error: 'Not authenticated' });
