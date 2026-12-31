@@ -4,6 +4,7 @@ import mongoose from 'mongoose'
 import GuildCache from '../models/GuildCache.js'
 import GuildSettings from '../models/GuildSettings.js'
 import { requestGuilds } from './helpers/requestGuilds.js'
+import { previewBirthday } from '../src/utils/birthdayPreview.js'
 
 const GUILD = '100'
 const role = (id, position, extra) => ({ id, name: `role ${id}`, position, permissions: '0', ...extra })
@@ -173,4 +174,10 @@ test('other sections are saved whatever is stored for birthdays, and unknown fie
 test('users who cannot manage the server are refused', async () => {
   discord['Bearer token /users/@me/guilds'][0].permissions = '0'
   assert.equal((await refusal({ hour: 5 }))[0], 403)
+})
+
+test('the preview fills in names, ages and the server, and adds missing names', () => {
+  const preview = (message, showAge = true) => previewBirthday({ message, showAge }, '{users} Club')
+  assert.equal(preview('Hi {users} of {guild}!'), 'Hi @Alex (25) and @Sam of {users} Club!')
+  assert.equal(preview('Party', false), 'Party\n@Alex and @Sam')
 })
