@@ -375,11 +375,13 @@ const load = async () => {
   stopLoading()
   const thisLoad = latestLoad
   loadError.value = ''
+  let hasMoreNames = false
   try {
     const loaded = await callGiveaways()
     if (thisLoad !== latestLoad) return
     const row = document.activeElement.closest('li')
     giveaways.value = loaded.giveaways
+    hasMoreNames = loaded.hasMoreNames
     // The focused button may be gone, because a giveaway that ended has other ones
     await nextTick()
     if (document.activeElement === document.body) row?.focus()
@@ -388,7 +390,7 @@ const load = async () => {
     // A list that is already on screen stays there
     if (!giveaways.value) loadError.value = err.message
   }
-  const delay = getNextLoad(giveaways.value ?? [])
+  const delay = getNextLoad({ giveaways: giveaways.value ?? [], hasMoreNames })
   if (delay && !document.hidden && thisLoad === latestLoad) timer = setTimeout(load, delay)
 }
 

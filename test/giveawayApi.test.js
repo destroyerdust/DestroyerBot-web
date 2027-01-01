@@ -449,12 +449,22 @@ test('a page that asks again and again does not flood Discord with lookups', { s
   const winnerIds = Array.from({ length: 12 }, (_, i) => String(31 + i))
   nicknames = Object.fromEntries(winnerIds.map((id) => [id, `name ${id}`]))
   await giveEnded({ winnerIds })
-  const named = async () => (await list())[0].winners.filter(({ name }) => name).length
-  assert.equal(await named(), 10)
+  const named = async () => {
+    const { giveaways, hasMoreNames } = (await request()).body
+    return [giveaways[0].winners.filter(({ name }) => name).length, hasMoreNames]
+  }
+  assert.deepEqual(await named(), [10, true])
   assert.equal(lookups.length, 10)
-  assert.equal(await named(), 12)
+  assert.deepEqual(await named(), [12, false])
   await list()
   assert.deepEqual(lookups.sort(), winnerIds)
+})
+
+test('the page is not told to ask for names again while Discord does not answer', { skip }, async () => {
+  await giveEnded({ winnerIds: ['61'] })
+  brokenPath = `/guilds/${GUILD}/members/61`
+  const { giveaways, hasMoreNames } = (await request()).body
+  assert.deepEqual([giveaways[0].winners, hasMoreNames], [[{ id: '61', name: null }], false])
 })
 
 test('only people who can manage the server see or change giveaways', { skip }, async () => {

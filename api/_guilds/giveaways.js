@@ -131,6 +131,9 @@ const names = new Map();
  * Gets the names of members, from memory where possible because the page asks again every few seconds.
  * shortcut: one request looks up 10 new names and leaves the others out, because Discord allows five
  * lookups a second. Store the names with the winners if that is not enough.
+ *
+ * @returns {Promise<{nameOf: Function, hasMore: boolean}>} hasMore is false if no lookup worked, so
+ *   the page doesn't keep asking while Discord is down
  */
 async function getNames(guildId, userIds) {
   if (names.size > MAX_NAMES) names.clear();
@@ -147,7 +150,11 @@ async function getNames(guildId, userIds) {
       }
     })
   );
-  return userId => names.get(keyOf(userId))?.name ?? null;
+  const left = unknown.filter(userId => !isKnown(userId)).length;
+  return {
+    nameOf: userId => names.get(keyOf(userId))?.name ?? null,
+    hasMore: left > 0 && left < unknown.length,
+  };
 }
 
 async function countEntries(giveaways) {
@@ -163,7 +170,8 @@ async function countEntries(giveaways) {
  * last 25 that finished, newest first.
  * Environment Variables: BOT_TOKEN
  *
- * Response: { giveaways }. A giveaway is { id, prize, description, channelId, messageId, hostId,
+ * Response: { giveaways, hasMoreNames }. hasMoreNames tells the page to ask again, because one
+ * request looks up only some of the names. A giveaway is { id, prize, description, channelId, messageId, hostId,
  * winnerCount, requiredRoleId, minAccountDays, minServerDays, endsAt, endedAt, status, entryCount,
  * winners: [{ id, name }], pendingAction, problem }
  * - status is 'starting', 'active', 'ended', 'cancelled' or 'failed'
@@ -185,7 +193,7 @@ export async function listGiveaways(req, { guildId }) {
     ]),
   ]);
   const giveaways = [...open, ...finished];
-  const [counts, nameOf] = await Promise.all([
+  const [counts, { nameOf, hasMore }] = await Promise.all([
     countEntries(giveaways),
     getNames(
       guildId,
@@ -215,7 +223,7 @@ export async function listGiveaways(req, { guildId }) {
       problem: isLost ? 'The bot has not done this yet. It may be offline.' : giveaway.problem,
     };
   };
-  return { giveaways: giveaways.map(toResponse) };
+  return { giveaways: giveaways.map(toResponse), hasMoreNames: hasMore };
 }
 
 /**

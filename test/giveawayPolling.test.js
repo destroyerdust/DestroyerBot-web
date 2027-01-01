@@ -19,6 +19,7 @@ test('the list loads again when the bot has work, and when a giveaway ends', () 
     // A browser runs a timer of more than 24 days at once
     [[active(60 * 24 * 60 * MINUTE)], 60 * MINUTE],
   ]) {
-    assert.equal(getNextLoad(giveaways, NOW), expected)
+    assert.equal(getNextLoad({ giveaways, hasMoreNames: false }, NOW), expected)
   }
+  assert.equal(getNextLoad({ giveaways: [], hasMoreNames: true }, NOW), 3000)
 })
