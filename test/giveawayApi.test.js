@@ -339,10 +339,10 @@ test('of two requests at the same moment only one is stored', { skip }, async ()
 test('a request that the bot never answered is shown, and can be replaced', { skip }, async () => {
   const requestedAt = new Date(Date.now() - 6 * MINUTE)
   const giveaway = await give({ request: { action: 'end', userId: null, requestedAt } })
-  const shown = async () => (await list()).map((g) => [g.status, g.pendingAction, g.problem])
-  assert.deepEqual(await shown(), [['active', null, NO_ANSWER]])
+  const shown = async () => (await list()).map((g) => [g.status, g.pendingAction, g.isLate, g.problem])
+  assert.deepEqual(await shown(), [['active', null, true, NO_ANSWER]])
   assert.deepEqual(await post({ action: 'cancel', id: giveaway.id }), done)
-  assert.deepEqual(await shown(), [['active', 'cancel', null]])
+  assert.deepEqual(await shown(), [['active', 'cancel', false, null]])
   await assertJob(giveaway.id)
 })
 
@@ -440,6 +440,7 @@ test('a listed giveaway has everything the page shows', { skip }, async () => {
         { id: '22', name: null },
       ],
       pendingAction: null,
+      isLate: false,
       problem: 'There are no other valid entries to pick from.',
     },
   ])

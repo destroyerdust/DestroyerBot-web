@@ -173,9 +173,10 @@ async function countEntries(giveaways) {
  * Response: { giveaways, hasMoreNames }. hasMoreNames tells the page to ask again, because one
  * request looks up only some of the names. A giveaway is { id, prize, description, channelId, messageId, hostId,
  * winnerCount, requiredRoleId, minAccountDays, minServerDays, endsAt, endedAt, status, entryCount,
- * winners: [{ id, name }], pendingAction, problem }
+ * winners: [{ id, name }], pendingAction, isLate, problem }
  * - status is 'starting', 'active', 'ended', 'cancelled' or 'failed'
  * - pendingAction is what the bot still has to do: 'start', 'end', 'cancel', 'reroll' or null
+ * - isLate is true if the bot did not do that in time. Another request may replace it
  * - problem says why the last request was not done, or is null
  * - the name of a winner is null when Discord does not return them
  */
@@ -202,7 +203,7 @@ export async function listGiveaways(req, { guildId }) {
   ]);
 
   const toResponse = giveaway => {
-    const isLost = giveaway.request?.requestedAt < oldestPending();
+    const isLate = giveaway.request?.requestedAt < oldestPending();
     return {
       id: String(giveaway._id),
       prize: giveaway.prize,
@@ -219,8 +220,9 @@ export async function listGiveaways(req, { guildId }) {
       status: giveaway.status,
       entryCount: counts.get(String(giveaway._id)) ?? 0,
       winners: giveaway.winnerIds.map(id => ({ id, name: nameOf(id) })),
-      pendingAction: isLost ? null : (giveaway.request?.action ?? null),
-      problem: isLost ? 'The bot has not done this yet. It may be offline.' : giveaway.problem,
+      pendingAction: isLate ? null : (giveaway.request?.action ?? null),
+      isLate,
+      problem: isLate ? 'The bot has not done this yet. It may be offline.' : giveaway.problem,
     };
   };
   return { giveaways: giveaways.map(toResponse), hasMoreNames: hasMore };

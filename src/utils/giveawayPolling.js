@@ -9,7 +9,7 @@ import { POLL_DELAY, POLL_MAX_DELAY, POLL_OFFLINE_DELAY } from './animations.js'
  */
 export function getNextLoad({ giveaways, hasMoreNames }, now = Date.now()) {
   if (hasMoreNames || giveaways.some(({ pendingAction }) => pendingAction)) return POLL_DELAY
-  if (giveaways.some(({ status }) => status === 'starting')) return POLL_OFFLINE_DELAY
+  if (giveaways.some(({ isLate }) => isLate)) return POLL_OFFLINE_DELAY
   const distances = giveaways
     .filter(({ status }) => status === 'active')
     .map(({ endsAt }) => Math.abs(new Date(endsAt) - now))
