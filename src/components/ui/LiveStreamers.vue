@@ -159,7 +159,7 @@
  * />
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { POLL_DELAY, POLL_LIMIT } from '@/utils/animations.js'
+import { POLL_DELAY, POLL_LIMIT, POLL_OFFLINE_DELAY } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
 import { PLATFORM_LABELS, parseStreamer } from '@/utils/streamerNames.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -311,7 +311,7 @@ const stopLoading = () => {
   latestLoad++
 }
 
-const ask = async askUntil => {
+const ask = async slowDownAt => {
   const thisLoad = latestLoad
   let loaded = null
   let problem = ''
@@ -324,10 +324,12 @@ const ask = async askUntil => {
   states.value = loaded
   loadError.value = problem
   const isWaiting = loaded?.some(({ state }) => state === 'checking')
-  if (isWaiting && Date.now() < askUntil) timer = setTimeout(() => ask(askUntil), POLL_DELAY)
+  // After a while the bot seems to be offline, so ask less often
+  const delay = Date.now() < slowDownAt ? POLL_DELAY : POLL_OFFLINE_DELAY
+  if (isWaiting) timer = setTimeout(() => ask(slowDownAt), delay)
 }
 
-/** Loads the states, and keeps asking for a while if the bot is still looking up a streamer */
+/** Loads the states, and keeps asking if the bot is still looking up a streamer */
 const load = () => {
   stopLoading()
   return ask(Date.now() + POLL_LIMIT)
