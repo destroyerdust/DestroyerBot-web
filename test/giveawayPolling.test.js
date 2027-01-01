@@ -16,8 +16,9 @@ test('the list loads again when the bot has work, and when a giveaway ends', () 
     // The bot needs a moment to end it. If it is offline, the page asks less and less often
     [[active(-1000)], 3000],
     [[active(-10 * MINUTE)], 10 * MINUTE],
-    // The bot was offline for so long that the page gave up on the request
-    [[{ ...active(20 * MINUTE), status: 'starting' }], MINUTE],
+    // The bot did not do a request in time, and does it once it is back
+    [[{ ...active(20 * MINUTE), status: 'starting', isLate: true }], MINUTE],
+    [[{ status: 'ended', endsAt: new Date(NOW).toISOString(), isLate: true }], MINUTE],
     // A browser runs a timer of more than 24 days at once
     [[active(60 * 24 * 60 * MINUTE)], 60 * MINUTE],
   ]) {
