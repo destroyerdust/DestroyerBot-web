@@ -75,8 +75,8 @@ export const POLL_DELAY = 3000
 /** The longest wait before asking again. A browser runs timers of more than 24 days at once */
 export const POLL_MAX_DELAY = 60 * 60_000
 
-/** How long to keep asking about streamers that the bot is still looking up */
-export const POLL_LIMIT = 2 * 60_000
+/** How long to keep asking about new streamers. The bot looks for YouTube ones every 5 minutes */
+export const POLL_LIMIT = 6 * 60_000
 
 /**
  * Dropdown and modal timing

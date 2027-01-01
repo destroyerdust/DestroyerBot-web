@@ -20,7 +20,7 @@ const isIdOrNull = value => value === null || isId(value);
 
 function checkMessage(message) {
   requireValid(typeof message === 'string');
-  if (!message.trim()) throw new UserError('Write an alert message.');
+  if (!message.trim()) throw new UserError("The message can't be empty.");
   if (message.trim().length > 1000) {
     throw new UserError('The alert message can be up to 1,000 characters.');
   }

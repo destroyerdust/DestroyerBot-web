@@ -4,7 +4,7 @@ import { GUILD, fakeSettings } from './helpers/fakeSettings.js'
 import { requestGuilds } from './helpers/requestGuilds.js'
 
 const NOT_VALID = 'The live alert settings are not valid.'
-const NO_MESSAGE = 'Write an alert message.'
+const NO_MESSAGE = "The message can't be empty."
 const LONG_MESSAGE = 'The alert message can be up to 1,000 characters.'
 const LIMIT = 'This server already follows 25 streamers. Remove one first.'
 const NO_CHANNEL = 'Pick a channel before turning this on.'
