@@ -241,15 +241,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification.js'
 import { NOTIFICATION_DURATION } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
+import { getNextLoad } from '@/utils/giveawayPolling.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
 /** Most giveaways that can start or run at the same time in a server */
 const MAX_OPEN = 10
-
-/** How long to wait before asking again whether the bot is done. It looks for work every 5 seconds */
-const POLL_DELAY = 3000
 
 const DURATION_FIELDS = [
   { unit: 'days', label: 'Days', max: 60 },
@@ -372,7 +370,7 @@ const stopLoading = () => {
   latestLoad++
 }
 
-/** Loads the list, and keeps asking while the bot has something to do and the page is in view */
+/** Loads the list, and again when it can have changed, as long as the page is in view */
 const load = async () => {
   stopLoading()
   const thisLoad = latestLoad
@@ -390,8 +388,8 @@ const load = async () => {
     // A list that is already on screen stays there
     if (!giveaways.value) loadError.value = err.message
   }
-  const isWaiting = giveaways.value?.some(({ pendingAction }) => pendingAction)
-  if (isWaiting && !document.hidden && thisLoad === latestLoad) timer = setTimeout(load, POLL_DELAY)
+  const delay = getNextLoad(giveaways.value ?? [])
+  if (delay && !document.hidden && thisLoad === latestLoad) timer = setTimeout(load, delay)
 }
 
 const loadWhenVisible = () => {

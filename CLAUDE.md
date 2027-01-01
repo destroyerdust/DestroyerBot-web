@@ -218,6 +218,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `birthdayPreview.js` - Writes a sample birthday post. Must fill in the message like the bot's `buildPost`
 - `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
+- `giveawayPolling.js` - Decides when the list of giveaways loads again
 
 ### Data (`/src/data`)
 - `commands.js` - Bot command showcase data
