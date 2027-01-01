@@ -154,3 +154,21 @@ test('saving settings writes only editable fields to the guild in the URL', asyn
   assert.equal(response.status, 200)
   assert.deepEqual(settingsDocs, [{ guildId: ATTACKER_GUILD, prefix: '?', antiSpam: false }])
 })
+
+test('the channel list marks announcement channels, because only giveaways can use them', async () => {
+  const { fetch } = globalThis
+  mock.method(globalThis, 'fetch', (url, options) =>
+    url.endsWith('/channels')
+      ? Response.json([
+          { id: 'c3', name: 'voice', position: 2, type: 2 },
+          { id: 'c2', name: 'news', position: 1, type: 5 },
+          { id: 'c1', name: 'chat', position: 0, type: 0 },
+        ])
+      : fetch(url, options)
+  )
+  const { body } = await request('GET', `/${VICTIM_GUILD}/channels`, { token: 'victim-token' })
+  assert.deepEqual(body.channels, [
+    { id: 'c1', name: 'chat', position: 0, isAnnouncement: false },
+    { id: 'c2', name: 'news', position: 1, isAnnouncement: true },
+  ])
+})

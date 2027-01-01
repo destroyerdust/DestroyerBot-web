@@ -551,7 +551,7 @@
         ref="giveaways"
         :guild-id="guildId"
         :roles="roles"
-        :channels="channels"
+        :channels="allChannels"
         :role-warning="roleWarning"
         :channel-warning="channelWarning"
       />
@@ -565,7 +565,7 @@
  * Comprehensive guild configuration interface for DestroyerBot
  * Manages welcome messages, logging, and other per-guild settings
  */
-import { ref, onBeforeUnmount, onMounted } from 'vue'
+import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
@@ -727,7 +727,9 @@ const warnBeforeUnload = event => {
 }
 
 // Channel selection state
-const channels = ref([])
+const allChannels = ref([])
+// The bot uses announcement channels only for giveaways
+const channels = computed(() => allChannels.value.filter(channel => !channel.isAnnouncement))
 const channelWarning = ref('')
 
 // Role selection state
@@ -766,7 +768,7 @@ const fetchGuildChannels = async () => {
 
     if (response.ok) {
       const data = await response.json()
-      channels.value = data.channels
+      allChannels.value = data.channels
       if (data.warning) {
         channelWarning.value = data.warning
         console.warn('Channel fetch warning:', data.warning)
