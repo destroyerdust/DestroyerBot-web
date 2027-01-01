@@ -17,6 +17,10 @@ const ROUTES = [
   ['POST', '/100/rolemenus'],
   ['GET', '/100/leaderboard'],
   ['POST', '/100/leaderboard'],
+  ['GET', '/100/giveaways'],
+  ['POST', '/100/giveaways'],
+  ['GET', '/100/giveaways'],
+  ['POST', '/100/giveaways'],
 ]
 
 let discordStatus
@@ -78,6 +82,8 @@ test('every route reports a database that is down', async () => {
   const messages = {
     '/100/rolemenus': 'Role menus are unavailable right now. Try again later.',
     '/100/leaderboard': 'Leveling is unavailable right now. Try again later.',
+    '/100/giveaways': 'Giveaways are unavailable right now. Try again later.',
+    '/100/giveaways': 'Giveaways are unavailable right now. Try again later.',
   }
   for (const [method, path] of ROUTES) {
     const response = await requestGuilds(method, path, { cookies, body: {} })
