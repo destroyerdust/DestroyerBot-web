@@ -8,6 +8,7 @@ import { checkAutorole } from '../_lib/autorole.js';
 import { checkBirthday } from '../_lib/birthday.js';
 import { checkGiveaway } from '../_lib/giveaway.js';
 import { checkLeveling } from '../_lib/leveling.js';
+import { checkLive } from '../_lib/live.js';
 import { UserError } from '../_lib/userError.js';
 
 /**
@@ -46,6 +47,14 @@ import { UserError } from '../_lib/userError.js';
  * - giveaway: object, only the fields that changed
  *   - hostRoleIds: string[] - Up to 25
  *   - dmWinners: boolean
+ * - live: object, only the fields that changed
+ *   - enabled: boolean - Needs a channel
+ *   - channelId: string|null
+ *   - message: string - Up to 1000 characters
+ *   - roleId: string|null
+ *   - onEnd: 'edit'|'delete'
+ *   - streamers: { platform: 'twitch'|'kick'|'youtube', name: string, channelId, message, roleId }[] -
+ *     Up to 25. name is a name or link. null in the last three uses the setting above
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -54,8 +63,8 @@ import { UserError } from '../_lib/userError.js';
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole, leveling, birthday or giveaway setting is not allowed, 502
- * Discord could not confirm newly added roles
+ * Error Responses: 400 an autorole, leveling, birthday, giveaway or live alert setting is not
+ * allowed, 502 Discord could not confirm newly added roles
  */
 export async function saveSettings(req, { token, guildId }) {
   await connectToDatabase();
@@ -68,5 +77,7 @@ export async function saveSettings(req, { token, guildId }) {
 
   if (problem) throw new UserError(problem.error, problem.status);
 
-  return { success: true, settings: await saveGuildSettings(guildId, req.body) };
+  const live = await checkLive(token, guildId, req.body?.live);
+
+  return { success: true, settings: await saveGuildSettings(guildId, { ...req.body, live }) };
 }

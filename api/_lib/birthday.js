@@ -22,7 +22,7 @@ function isKnownTimezone(name) {
 }
 
 /** Whether the server has a channel. True when Discord can't tell, so an outage never blocks a save. */
-async function hasChannel(guildId, channelId) {
+export async function hasChannel(guildId, channelId) {
   try {
     return (await callDiscord('GET', `/channels/${channelId}`)).guild_id === guildId;
   } catch (error) {

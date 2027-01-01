@@ -248,6 +248,75 @@ const giveawaySettingsSchema = new mongoose.Schema({
 }, { _id: false })
 
 /**
+ * Subdocument schema for live alert settings. The bot has the same fields and limits.
+ * Only admins write these. What the bot finds out about a streamer is in LiveChannel.
+ *
+ * @typedef {Object} LiveSettings
+ * @property {boolean} enabled - Whether the bot posts when a streamer goes live
+ * @property {string|null} channelId - Discord channel ID where the alerts go
+ * @property {string} message - The alert (supports {streamer}, {title}, {game}, {platform} and {url})
+ * @property {string|null} roleId - Role to ping
+ * @property {string} onEnd - Edit the alert to say the stream ended ('edit') or delete it ('delete')
+ * @property {Array<{platform: string, name: string, channelId: string|null, message: string|null, roleId: string|null}>} streamers
+ *   - Followed streamers. name is in the form that parseStreamer returns, and null means the setting above
+ */
+const liveSettingsSchema = new mongoose.Schema({
+  enabled: {
+    type: Boolean,
+    default: false,
+  },
+  channelId: {
+    type: String,
+    default: null,
+  },
+  message: {
+    type: String,
+    default: '{streamer} is live on {platform}!',
+    trim: true,
+    maxlength: 1000,
+  },
+  roleId: {
+    type: String,
+    default: null,
+  },
+  onEnd: {
+    type: String,
+    default: 'edit',
+    enum: ['edit', 'delete'],
+  },
+  streamers: {
+    type: [
+      new mongoose.Schema({
+        platform: {
+          type: String,
+          required: true,
+          enum: ['twitch', 'kick', 'youtube'],
+        },
+        name: {
+          type: String,
+          required: true,
+        },
+        channelId: {
+          type: String,
+          default: null,
+        },
+        message: {
+          type: String,
+          default: null,
+          trim: true,
+          maxlength: 1000,
+        },
+        roleId: {
+          type: String,
+          default: null,
+        },
+      }, { _id: false }),
+    ],
+    default: [],
+  },
+}, { _id: false })
+
+/**
  * Main schema for guild bot settings.
  * Stores all configuration options for a Discord guild's bot behavior.
  *
@@ -265,6 +334,7 @@ const giveawaySettingsSchema = new mongoose.Schema({
  * @property {LevelingSettings} leveling - Leveling configuration subdocument
  * @property {BirthdaySettings} birthday - Birthday configuration subdocument
  * @property {GiveawaySettings} giveaway - Giveaway configuration subdocument
+ * @property {LiveSettings} live - Live alert configuration subdocument
  * @property {Date} createdAt - Document creation timestamp (auto-generated)
  * @property {Date} updatedAt - Document last update timestamp (auto-generated)
  */
@@ -305,6 +375,7 @@ const guildSettingsSchema = new mongoose.Schema({
   leveling: { type: levelingSettingsSchema, default: () => ({}) },
   birthday: { type: birthdaySettingsSchema, default: () => ({}) },
   giveaway: { type: giveawaySettingsSchema, default: () => ({}) },
+  live: { type: liveSettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });
