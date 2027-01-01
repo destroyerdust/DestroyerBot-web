@@ -74,6 +74,7 @@ beforeEach(async () => {
   const channels = {
     500: channel('500'),
     502: channel('502', { type: 2 }),
+    505: channel('505', { type: 5 }),
     600: channel('600', { guild_id: OTHER_GUILD }),
   }
   mock.method(globalThis, 'fetch', async (url, { headers }) => {
@@ -344,6 +345,11 @@ test('a request that the bot never answered is shown, and can be replaced', { sk
   assert.deepEqual(await post({ action: 'cancel', id: giveaway.id }), done)
   assert.deepEqual(await shown(), [['active', 'cancel', false, null]])
   await assertJob(giveaway.id)
+})
+
+test('a giveaway can be in an announcement channel, as in Discord', { skip }, async () => {
+  assert.deepEqual(await start({ channelId: '505' }), done)
+  assert.equal((await Giveaway.findOne()).channelId, '505')
 })
 
 test('IDs of other servers, unknown ones and objects are refused', { skip }, async () => {
