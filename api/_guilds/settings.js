@@ -6,6 +6,7 @@ import { connectToDatabase } from '../_lib/db.js';
 import { saveGuildSettings } from '../_lib/guildSettings.js';
 import { checkAutorole } from '../_lib/autorole.js';
 import { checkBirthday } from '../_lib/birthday.js';
+import { checkGiveaway } from '../_lib/giveaway.js';
 import { checkLeveling } from '../_lib/leveling.js';
 import { UserError } from '../_lib/userError.js';
 
@@ -42,6 +43,9 @@ import { UserError } from '../_lib/userError.js';
  *   - timezone: string - A name such as 'America/New_York'
  *   - roleId: string|null
  *   - showAge: boolean
+ * - giveaway: object, only the fields that changed
+ *   - hostRoleIds: string[] - Up to 25
+ *   - dmWinners: boolean
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -50,8 +54,8 @@ import { UserError } from '../_lib/userError.js';
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole, leveling or birthday setting is not allowed, 502 Discord could
- * not confirm newly added roles
+ * Error Responses: 400 an autorole, leveling, birthday or giveaway setting is not allowed, 502
+ * Discord could not confirm newly added roles
  */
 export async function saveSettings(req, { token, guildId }) {
   await connectToDatabase();
@@ -59,7 +63,8 @@ export async function saveSettings(req, { token, guildId }) {
   const problem =
     (await checkAutorole(token, guildId, req.body?.autorole)) ??
     (await checkLeveling(token, guildId, req.body?.leveling)) ??
-    (await checkBirthday(token, guildId, req.body?.birthday));
+    (await checkBirthday(token, guildId, req.body?.birthday)) ??
+    checkGiveaway(req.body?.giveaway);
 
   if (problem) throw new UserError(problem.error, problem.status);
 

@@ -230,6 +230,24 @@ const birthdaySettingsSchema = new mongoose.Schema({
 }, { _id: false })
 
 /**
+ * Subdocument schema for giveaway settings. The bot has the same fields.
+ *
+ * @typedef {Object} GiveawaySettings
+ * @property {string[]} hostRoleIds - Roles that can run giveaways in Discord without Manage Server
+ * @property {boolean} dmWinners - Whether winners also get a direct message
+ */
+const giveawaySettingsSchema = new mongoose.Schema({
+  hostRoleIds: {
+    type: [String],
+    default: [],
+  },
+  dmWinners: {
+    type: Boolean,
+    default: false,
+  },
+}, { _id: false })
+
+/**
  * Main schema for guild bot settings.
  * Stores all configuration options for a Discord guild's bot behavior.
  *
@@ -246,6 +264,7 @@ const birthdaySettingsSchema = new mongoose.Schema({
  * @property {AutoroleSettings} autorole - Autorole configuration subdocument
  * @property {LevelingSettings} leveling - Leveling configuration subdocument
  * @property {BirthdaySettings} birthday - Birthday configuration subdocument
+ * @property {GiveawaySettings} giveaway - Giveaway configuration subdocument
  * @property {Date} createdAt - Document creation timestamp (auto-generated)
  * @property {Date} updatedAt - Document last update timestamp (auto-generated)
  */
@@ -285,6 +304,7 @@ const guildSettingsSchema = new mongoose.Schema({
   autorole: { type: autoroleSettingsSchema, default: () => ({}) },
   leveling: { type: levelingSettingsSchema, default: () => ({}) },
   birthday: { type: birthdaySettingsSchema, default: () => ({}) },
+  giveaway: { type: giveawaySettingsSchema, default: () => ({}) },
 }, {
   timestamps: true
 });
