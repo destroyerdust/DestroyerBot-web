@@ -239,7 +239,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification.js'
-import { NOTIFICATION_DURATION } from '@/utils/animations.js'
+import { NOTIFICATION_DURATION, POLL_OFFLINE_DELAY } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
 import { getNextLoad } from '@/utils/giveawayPolling.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -375,22 +375,22 @@ const load = async () => {
   stopLoading()
   const thisLoad = latestLoad
   loadError.value = ''
-  let hasMoreNames = false
+  let delay = null
   try {
     const loaded = await callGiveaways()
     if (thisLoad !== latestLoad) return
     const row = document.activeElement.closest('li')
     giveaways.value = loaded.giveaways
-    hasMoreNames = loaded.hasMoreNames
+    delay = getNextLoad(loaded)
     // The focused button may be gone, because a giveaway that ended has other ones
     await nextTick()
     if (document.activeElement === document.body) row?.focus()
   } catch (err) {
     if (thisLoad !== latestLoad) return
-    // A list that is already on screen stays there
-    if (!giveaways.value) loadError.value = err.message
+    // A list that is already on screen stays there, but it may be out of date
+    if (giveaways.value) delay = POLL_OFFLINE_DELAY
+    else loadError.value = err.message
   }
-  const delay = getNextLoad({ giveaways: giveaways.value ?? [], hasMoreNames })
   if (delay && !document.hidden && thisLoad === latestLoad) timer = setTimeout(load, delay)
 }
 
