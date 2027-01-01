@@ -29,7 +29,7 @@
             guilds.length
           }}</span>
         </h1>
-        <p class="mt-2 text-sm text-soft">Servers you own or have permission to manage</p>
+        <p class="mt-2 text-sm text-soft">Servers you can manage or answer tickets in</p>
 
         <!-- Loading Guilds - Skeleton -->
         <div
@@ -58,8 +58,8 @@
         <div v-else-if="guilds.length === 0" class="mt-6 rounded-xl border border-line bg-card p-6">
           <h2 class="font-medium">No servers to manage yet</h2>
           <p class="mt-1 max-w-lg text-sm text-soft">
-            You need the Manage Server permission in a Discord server for it to show up here.
-            Inviting DestroyerBot to a new server is coming soon.
+            You need the Manage Server permission in a Discord server, or a role that answers its
+            tickets, for it to show up here. Inviting DestroyerBot to a new server is coming soon.
           </p>
         </div>
 
@@ -70,12 +70,14 @@
         >
           <li v-for="guild in guilds" :key="guild.id">
             <RouterLink
-              :to="`/guild/${guild.id}`"
+              :to="`/guild/${guild.id}${guild.access === 'tickets' ? '/tickets' : ''}`"
               class="flex h-18 items-center gap-4 px-4 transition-colors hover:bg-raised focus-visible:-outline-offset-2"
             >
               <GuildIcon :guild="guild" class="size-10 text-sm" />
               <span class="min-w-0 flex-1 truncate font-medium">{{ guild.name }}</span>
-              <span class="text-sm text-soft">{{ guild.owner ? 'Owner' : 'Manager' }}</span>
+              <span class="text-sm text-soft">{{
+                guild.owner ? 'Owner' : guild.access === 'tickets' ? 'Ticket staff' : 'Manager'
+              }}</span>
               <AppIcon name="chevron-right" class="text-faint" />
             </RouterLink>
           </li>

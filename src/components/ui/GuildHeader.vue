@@ -14,7 +14,7 @@
         <div class="min-w-0">
           <h1 class="truncate text-3xl font-medium">{{ guild.name }}</h1>
           <p class="mt-1 text-sm text-soft">
-            {{ guild.owner ? 'Owner' : 'Manager' }}
+            {{ guild.owner ? 'Owner' : ticketsOnly ? 'Ticket staff' : 'Manager' }}
             <span class="ml-2 text-xs text-faint"
               >Server ID <span class="ml-1 font-mono">{{ guildId }}</span></span
             >
@@ -23,7 +23,7 @@
       </div>
       <nav aria-label="Server pages" class="flex gap-6">
         <RouterLink
-          v-for="{ name, path } in PAGES"
+          v-for="{ name, path } in ticketsOnly ? [TICKETS] : [...PAGES, TICKETS]"
           :key="name"
           :to="`/guild/${guildId}${path}`"
           class="border-b-2 border-transparent pb-3 text-sm text-soft transition-colors hover:text-ink"
@@ -51,12 +51,14 @@ const PAGES = [
   { name: 'Settings', path: '' },
   { name: 'Leaderboard', path: '/leaderboard' },
 ]
+const TICKETS = { name: 'Tickets', path: '/tickets' }
 
 /**
  * Component props
  * @typedef {Object} Props
  * @property {string} guildId - Server ID
  * @property {{name: string, icon: string|null, owner: boolean}|null} guild - Null while it is not loaded
+ * @property {boolean} ticketsOnly - Whether the user can only open the ticket inbox
  */
 defineProps({
   guildId: {
@@ -66,6 +68,10 @@ defineProps({
   guild: {
     type: Object,
     default: null,
+  },
+  ticketsOnly: {
+    type: Boolean,
+    default: false,
   },
 })
 </script>
