@@ -25,7 +25,7 @@
       <section aria-labelledby="servers-heading">
         <h1 id="servers-heading" class="text-3xl font-medium">
           Servers
-          <span v-if="!loadingGuilds" class="ml-1 text-faint tabular-nums">{{
+          <span v-if="!loadingGuilds && !guildsFailed" class="ml-1 text-faint tabular-nums">{{
             guilds.length
           }}</span>
         </h1>
@@ -42,6 +42,16 @@
             <div class="size-10 rounded-full bg-raised"></div>
             <div class="h-4 w-40 rounded bg-raised"></div>
           </div>
+        </div>
+
+        <!-- Failed -->
+        <div
+          v-else-if="guildsFailed"
+          role="alert"
+          class="mt-6 rounded-xl border border-line bg-card p-6"
+        >
+          <h2 class="font-medium">Your servers couldn't be loaded</h2>
+          <p class="mt-1 text-sm text-soft">Reload the page to try again.</p>
         </div>
 
         <!-- No Servers -->
@@ -93,6 +103,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useAuth } from '@/composables/useAuth.js'
+import { callApi } from '@/utils/callApi.js'
 import AppHeader from '@/components/ui/AppHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import GuildIcon from '@/components/ui/GuildIcon.vue'
@@ -102,22 +113,16 @@ const { user, loading, discordAuthUrl, userAvatar, loadUserFromCookie, logout } 
 
 const guilds = ref([])
 const loadingGuilds = ref(false)
+const guildsFailed = ref(false)
 
 const fetchGuilds = async () => {
   loadingGuilds.value = true
   try {
-    const response = await fetch('/api/guilds', {
-      credentials: 'include',
-    })
-
-    if (response.ok) {
-      const data = await response.json()
-      guilds.value = data.guilds || []
-    } else {
-      console.error('Failed to fetch guilds:', await response.text())
-    }
+    guilds.value = (await callApi('/api/guilds')).guilds
   } catch (error) {
-    console.error('Error fetching guilds:', error)
+    // Discord no longer accepts the login, so offer a new one
+    if (error.status === 401) user.value = null
+    else guildsFailed.value = true
   } finally {
     loadingGuilds.value = false
   }
