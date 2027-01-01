@@ -21,6 +21,7 @@ const ROUTES = [
   ['POST', '/100/giveaways'],
   ['GET', '/100/giveaways'],
   ['POST', '/100/giveaways'],
+  ['GET', '/100/live'],
 ]
 
 let discordStatus
@@ -84,6 +85,7 @@ test('every route reports a database that is down', async () => {
     '/100/leaderboard': 'Leveling is unavailable right now. Try again later.',
     '/100/giveaways': 'Giveaways are unavailable right now. Try again later.',
     '/100/giveaways': 'Giveaways are unavailable right now. Try again later.',
+    '/100/live': 'Live alerts are unavailable right now. Try again later.',
   }
   for (const [method, path] of ROUTES) {
     const response = await requestGuilds(method, path, { cookies, body: {} })
