@@ -20,7 +20,7 @@ const requestSchema = new mongoose.Schema(
 
 const announcementSchema = new mongoose.Schema(
   {
-    nonce: { type: String, required: true },
+    nonce: { type: String, required: true, maxlength: 25 },
     isReroll: { type: Boolean, default: false },
     userIds: { type: [String], default: [] },
   },
@@ -38,8 +38,8 @@ const giveawaySchema = new mongoose.Schema(
     description: { type: String, default: '' },
     winnerCount: { type: Number, default: 1, min: 1, max: 20 },
     requiredRoleId: { type: String, default: null },
-    minAccountDays: { type: Number, default: 0 },
-    minServerDays: { type: Number, default: 0 },
+    minAccountDays: { type: Number, default: 0, min: 0 },
+    minServerDays: { type: Number, default: 0, min: 0 },
     endsAt: { type: Date, required: true },
     status: {
       type: String,

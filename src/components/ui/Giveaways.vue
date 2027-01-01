@@ -43,7 +43,7 @@
               <p class="wrap-anywhere">{{ statusText(giveaway) }}</p>
               <p v-if="giveaway.problem" class="mt-1 flex items-start gap-2 text-sm text-accent">
                 <AppIcon name="warning" class="mt-0.5" />
-                {{ giveaway.problem }}
+                {{ problemText(giveaway) }}
               </p>
             </div>
           </div>
@@ -356,6 +356,8 @@ const channelName = id => {
   const channel = props.channels.find(({ id: other }) => other === id)
   return channel ? `#${channel.name}` : 'a channel'
 }
+// The bot writes channels the way Discord does, such as <#123>
+const problemText = ({ problem }) => problem.replace(/<#(\d+)>/g, (_, id) => channelName(id))
 const postUrl = ({ channelId, messageId }) =>
   `https://discord.com/channels/${props.guildId}/${channelId}/${messageId}`
 

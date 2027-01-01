@@ -363,6 +363,8 @@ test('IDs of other servers, unknown ones and objects are refused', { skip }, asy
       [own.id],
       { $ne: null },
       { _id: own.id },
+      // Mongoose takes this for an ObjectId
+      { _bsontype: 'ObjectId', id: own.id },
     ]) {
       const response = await post({ action, id })
       assert.deepEqual(response, refused(404, NO_GIVEAWAY), `${action} ${JSON.stringify(id)}`)
