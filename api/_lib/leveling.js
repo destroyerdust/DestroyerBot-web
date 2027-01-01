@@ -1,18 +1,24 @@
 import { checkAddedRoles } from './autorole.js';
-import { loadGuildSettings } from './guildSettings.js';
+import {
+  checkFields,
+  isBoolean,
+  isId,
+  isIdOrNull,
+  isObject,
+  isString,
+  isWholeNumber,
+} from './checks.js';
 import { MAX_LEVEL } from './levels.js';
+import { UserError } from './userError.js';
 
 const MAX_ENTRIES = 25;
 const NOT_VALID = 'The leveling settings are not valid.';
 
-export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-export const isId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
-export const isWholeNumber = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const isIdList = value => Array.isArray(value) && value.every(isId);
 const fits = list => new Set(list).size <= MAX_ENTRIES;
 
 const RULES = {
-  enabled: [[value => typeof value === 'boolean', NOT_VALID]],
+  enabled: [[isBoolean, NOT_VALID]],
   xpMin: [[value => isWholeNumber(value, 1, 1000), 'XP must be a whole number from 1 to 1,000.']],
   xpMax: [[value => isWholeNumber(value, 1, 1000), 'XP must be a whole number from 1 to 1,000.']],
   cooldownSeconds: [
@@ -22,9 +28,9 @@ const RULES = {
     ],
   ],
   announceMode: [[value => ['current', 'fixed', 'off'].includes(value), NOT_VALID]],
-  announceChannelId: [[value => value === null || isId(value), NOT_VALID]],
+  announceChannelId: [[isIdOrNull, NOT_VALID]],
   message: [
-    [value => typeof value === 'string', NOT_VALID],
+    [isString, NOT_VALID],
     [value => value.trim().length > 0, 'Write a level-up message.'],
     [value => value.trim().length <= 2000, 'The level-up message can be up to 2,000 characters.'],
   ],
@@ -68,44 +74,36 @@ const RULES = {
  * Checks leveling changes before they are saved. Only fields that were sent are checked, and only
  * new or moved rewards are checked with Discord, so stored values never block a save.
  *
- * @param {string} token - Discord OAuth access token
- * @param {string} guildId - Discord guild (server) ID
- * @param {Object} [changes] - The leveling fields sent by the dashboard
- * @returns {Promise<{status: number, error: string}|null>} The error response to send, or null
+ * @param {Object} changes - The leveling fields sent by the dashboard
+ * @param {Object} current - The stored leveling settings
+ * @param {{token: string, guildId: string}} access
+ * @returns {Promise<Object>} The changes to save
+ * @throws {UserError} When a change is not allowed
  */
-export async function checkLeveling(token, guildId, changes) {
-  if (changes === undefined) return null;
-  const refuse = error => ({ status: 400, error });
-  if (!isObject(changes)) return refuse(NOT_VALID);
+export async function checkLeveling(changes, current, { token, guildId }) {
+  if (!isObject(changes)) throw new UserError(NOT_VALID);
+  checkFields(RULES, changes);
 
   const sent = (...fields) => fields.some(field => changes[field] !== undefined);
-  for (const [field, rules] of Object.entries(RULES)) {
-    const broken = sent(field) && rules.find(([isValid]) => !isValid(changes[field]));
-    if (broken) {
-      const [, error] = broken;
-      return refuse(error);
-    }
-  }
-
-  const { leveling: current } = await loadGuildSettings(guildId);
   const next = { ...current, ...changes };
   if (sent('xpMin', 'xpMax') && next.xpMin > next.xpMax) {
-    return refuse("Minimum XP can't be higher than maximum XP.");
+    throw new UserError("Minimum XP can't be higher than maximum XP.");
   }
   if (
     sent('announceMode', 'announceChannelId') &&
     next.announceMode === 'fixed' &&
     !next.announceChannelId
   ) {
-    return refuse('Pick a channel for level-up messages.');
+    throw new UserError('Pick a channel for level-up messages.');
   }
 
   const hasSameLevelAndRole = ({ level, roleId }) =>
     current.rewards.some(reward => reward.level === level && reward.roleId === roleId);
   const newOrMoved = next.rewards.filter(reward => !hasSameLevelAndRole(reward));
-  return checkAddedRoles(
+  await checkAddedRoles(
     token,
     guildId,
     newOrMoved.map(({ roleId }) => roleId)
   );
+  return changes;
 }

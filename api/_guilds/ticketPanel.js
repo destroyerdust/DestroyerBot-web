@@ -3,17 +3,30 @@
  */
 
 import ScheduledJob from '../../models/ScheduledJob.js';
+import { describeRequest, wakeBot } from '../_lib/botRequest.js';
 import { loadGuildSettings } from '../_lib/guildSettings.js';
 import { ADD_A_TYPE } from '../_lib/tickets.js';
 import { UserError } from '../_lib/userError.js';
 
 const JOB_TYPE = 'ticket-panel';
-// The bot looks for work every 5 seconds
-const JOB_TIMEOUT = 5 * 60_000;
+// What the message shows, and where it is
+const PANEL_FIELDS = ['types', 'panelChannelId', 'panelTitle', 'panelDescription'];
 
 /** Has the bot post, move, change or delete the panel, so that it matches the settings. */
-export const requestPanel = guildId =>
-  ScheduledJob.create({ type: JOB_TYPE, guildId, runAt: new Date() });
+const requestPanel = guildId => wakeBot({ type: JOB_TYPE, guildId });
+
+/**
+ * Keeps the panel up to date after a save.
+ *
+ * @param {Object} settings - Every setting after the save
+ * @param {Object} [changes] - The ticket fields that were saved
+ */
+export async function updatePanel({ guildId, tickets }, changes) {
+  const hasPanel = tickets.panelChannelId !== null || tickets.panelMessageId !== null;
+  if (hasPanel && PANEL_FIELDS.some(field => changes?.[field] !== undefined)) {
+    await requestPanel(guildId);
+  }
+}
 
 /**
  * GET /api/guilds/:guildId/ticket-panel tells whether the message that members click is posted.
@@ -33,18 +46,17 @@ export async function getPanel(req, { guildId }) {
       status: { $in: ['pending', 'running'] },
     }).sort({ createdAt: -1 }),
   ]);
-  const isLate = Boolean(job) && Date.now() - job.createdAt > JOB_TIMEOUT;
+  const { isLate, problem } = describeRequest({
+    request: job && { requestedAt: job.createdAt },
+    problem: tickets.panelProblem,
+  });
   const isPending = Boolean(job) && !isLate;
   return {
     channelId: tickets.panelPostedChannelId,
     messageId: tickets.panelMessageId,
     isPending,
     isLate,
-    problem: isLate
-      ? 'The bot has not done this yet. It may be offline.'
-      : isPending
-        ? null
-        : tickets.panelProblem,
+    problem: isPending ? null : problem,
   };
 }
 

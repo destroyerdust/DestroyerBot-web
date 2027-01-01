@@ -1,5 +1,6 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
+import GuildSettings from '../models/GuildSettings.js'
 import { GUILD, fakeSettings } from './helpers/fakeSettings.js'
 import { requestGuilds } from './helpers/requestGuilds.js'
 
@@ -57,6 +58,13 @@ test('giveaway settings of the wrong type are refused', async () => {
   ]) {
     assert.deepEqual(await refusal(giveaway), [400, NOT_VALID], JSON.stringify(giveaway))
   }
+})
+
+test('a save reads the stored settings once, whatever it changes', async () => {
+  const body = { autorole: { delayMinutes: 5 }, leveling: { xpMin: 5 }, birthday: { hour: 5 } }
+  const { status } = await save({ dmWinners: true }, body)
+  assert.equal(status, 200)
+  assert.equal(GuildSettings.collection.findOne.mock.callCount(), 1)
 })
 
 test('users who cannot manage the server cannot change giveaway settings', async () => {

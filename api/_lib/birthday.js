@@ -4,12 +4,18 @@
  */
 
 import { checkAddedRoles } from './autorole.js';
-import { callDiscord } from './discord.js';
-import { loadGuildSettings } from './guildSettings.js';
-import { isId, isObject, isWholeNumber } from './leveling.js';
+import {
+  checkFields,
+  hasChannel,
+  isBoolean,
+  isIdOrNull,
+  isObject,
+  isString,
+  isWholeNumber,
+} from './checks.js';
+import { UserError } from './userError.js';
 
 const NOT_VALID = 'The birthday settings are not valid.';
-const UNKNOWN_CHANNEL = 10003;
 
 /** Whether a timezone has a name that Node knows. Must match utils/birthdayDates.js in the bot. */
 function isKnownTimezone(name) {
@@ -20,19 +26,6 @@ function isKnownTimezone(name) {
     return false;
   }
 }
-
-/** Whether the server has a channel. True when Discord can't tell, so an outage never blocks a save. */
-export async function hasChannel(guildId, channelId) {
-  try {
-    return (await callDiscord('GET', `/channels/${channelId}`)).guild_id === guildId;
-  } catch (error) {
-    return error.code !== UNKNOWN_CHANNEL;
-  }
-}
-
-const isIdOrNull = value => value === null || isId(value);
-const isBoolean = value => typeof value === 'boolean';
-const isString = value => typeof value === 'string';
 
 const RULES = {
   enabled: [[isBoolean, NOT_VALID]],
@@ -56,30 +49,24 @@ const RULES = {
  * new role, and the channel when it is needed, are checked with Discord, so stored values never
  * block a save.
  *
- * @param {string} token - Discord OAuth access token
- * @param {string} guildId - Discord guild (server) ID
- * @param {Object} [changes] - The birthday fields sent by the dashboard
- * @returns {Promise<{status: number, error: string}|null>} The error response to send, or null
+ * @param {Object} changes - The birthday fields sent by the dashboard
+ * @param {Object} current - The stored birthday settings
+ * @param {{token: string, guildId: string}} access
+ * @returns {Promise<Object>} The changes to save
+ * @throws {UserError} When a change is not allowed
  */
-export async function checkBirthday(token, guildId, changes) {
-  if (changes === undefined) return null;
-  const refuse = error => ({ status: 400, error });
-  if (!isObject(changes)) return refuse(NOT_VALID);
+export async function checkBirthday(changes, current, { token, guildId }) {
+  if (!isObject(changes)) throw new UserError(NOT_VALID);
+  checkFields(RULES, changes);
 
-  for (const [field, rules] of Object.entries(RULES)) {
-    if (changes[field] === undefined) continue;
-    const broken = rules.find(([isValid]) => !isValid(changes[field]));
-    if (broken) return refuse(broken[1]);
-  }
-
-  const { birthday: current } = await loadGuildSettings(guildId);
   const next = { ...current, ...changes };
   const needsChannel =
     next.enabled && (changes.enabled !== undefined || changes.channelId !== undefined);
   if (needsChannel && !(next.channelId && (await hasChannel(guildId, next.channelId)))) {
-    return refuse('Pick a channel before turning this on.');
+    throw new UserError('Pick a channel before turning this on.');
   }
 
   const isNewRole = next.roleId && next.roleId !== current.roleId;
-  return checkAddedRoles(token, guildId, isNewRole ? [next.roleId] : []);
+  await checkAddedRoles(token, guildId, isNewRole ? [next.roleId] : []);
+  return changes;
 }

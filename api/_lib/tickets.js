@@ -4,9 +4,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { hasChannel } from './birthday.js';
-import { loadGuildSettings } from './guildSettings.js';
-import { isId, isObject, isWholeNumber } from './leveling.js';
+import { hasChannel, isId, isIdOrNull, isObject, isString, isWholeNumber } from './checks.js';
 import { BAD_EMOJI, canUseEmoji, loadGuild } from './roleMenu.js';
 import { UserError } from './userError.js';
 
@@ -18,11 +16,10 @@ export const ADD_A_TYPE = 'Add a ticket type first.';
 const requireValid = (isValid, problem = NOT_VALID) => {
   if (!isValid) throw new UserError(problem);
 };
-const isIdOrNull = value => value === null || isId(value);
 
 /** Checks a text, and returns it without spaces around it. */
 function readText(text, max, problem) {
-  requireValid(typeof text === 'string');
+  requireValid(isString(text));
   requireValid(text.trim().length <= max, problem);
   return text.trim();
 }
@@ -34,7 +31,7 @@ function readType(type, storedTypes) {
   const stored = storedTypes.find(other => other.id === id);
   // An ID from nowhere could take over the tickets of a removed type
   requireValid(id === undefined || stored);
-  requireValid(emoji === null || typeof emoji === 'string');
+  requireValid(emoji === null || isString(emoji));
   requireValid(Array.isArray(staffRoleIds) && staffRoleIds.every(isId));
 
   const name = readText(type.name, 80, 'The name can be up to 80 characters.');
@@ -93,15 +90,14 @@ async function checkWithDiscord(token, guildId, types, storedTypes) {
  * channels, roles and emoji that are not stored yet are checked with Discord, so stored values never
  * block a save.
  *
- * @param {string} token - Discord OAuth access token
- * @param {string} guildId - Discord guild (server) ID
- * @param {Object} [changes] - The ticket fields sent by the dashboard. With `types` also
+ * @param {Object} changes - The ticket fields sent by the dashboard. With `types` also
  *   `savedTypes`, the ones that the page loaded
- * @returns {Promise<Object|undefined>} The changes to save. New types have an ID
+ * @param {Object} current - The stored ticket settings
+ * @param {{token: string, guildId: string}} access
+ * @returns {Promise<Object>} The changes to save. New types have an ID
  * @throws {UserError} When a change is not allowed
  */
-export async function checkTickets(token, guildId, changes) {
-  if (changes === undefined) return undefined;
+export async function checkTickets(changes, current, { token, guildId }) {
   requireValid(isObject(changes));
   const { panelChannelId = null, transcriptChannelId = null } = changes;
   const { maxOpenPerMember = 1, autoCloseDays = 0 } = changes;
@@ -128,7 +124,6 @@ export async function checkTickets(token, guildId, changes) {
     );
   }
 
-  const { tickets: current } = await loadGuildSettings(guildId);
   if (changes.types !== undefined) {
     checked.types = readTypes(changes.types, current.types);
     // A page that loaded before a staff role was removed in Discord would bring that role back.

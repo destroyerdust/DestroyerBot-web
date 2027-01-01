@@ -237,12 +237,14 @@
  * @example
  * <Giveaways :guild-id="guildId" :roles="roles" :channels="channels" />
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification.js'
+import { usePolling } from '@/composables/usePolling.js'
 import { NOTIFICATION_DURATION, POLL_OFFLINE_DELAY } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
 import { formatTime } from '@/utils/formatTime.js'
 import { getNextLoad } from '@/utils/giveawayPolling.js'
+import { keepFocus } from '@/utils/keepFocus.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
@@ -360,43 +362,24 @@ const postUrl = ({ channelId, messageId }) =>
 
 const callGiveaways = body => callApi(`/api/guilds/${props.guildId}/giveaways`, body)
 
-let timer = null
-// Goes up with every load. An answer to an earlier one is out of date, so it is dropped
-let latestLoad = 0
-
-const stopLoading = () => {
-  clearTimeout(timer)
-  latestLoad++
-}
-
-/** Loads the list, and again when it can have changed, as long as the page is in view */
-const load = async () => {
-  stopLoading()
-  const thisLoad = latestLoad
+const { reload: load } = usePolling(async isCurrent => {
   loadError.value = ''
-  let delay = null
   try {
     const loaded = await callGiveaways()
-    if (thisLoad !== latestLoad) return
+    if (!isCurrent()) return null
     const row = document.activeElement.closest('li')
-    giveaways.value = loaded.giveaways
-    delay = getNextLoad(loaded)
+    const getRow = () => row
     // The focused button may be gone, because a giveaway that ended has other ones
-    await nextTick()
-    if (document.activeElement === document.body) row?.focus()
+    await keepFocus(getRow, getRow, () => (giveaways.value = loaded.giveaways))
+    return getNextLoad(loaded)
   } catch (err) {
-    if (thisLoad !== latestLoad) return
+    if (!isCurrent()) return null
     // A list that is already on screen stays there, but it may be out of date
-    if (giveaways.value) delay = POLL_OFFLINE_DELAY
-    else loadError.value = err.message
+    if (giveaways.value) return POLL_OFFLINE_DELAY
+    loadError.value = err.message
+    return null
   }
-  if (delay && !document.hidden && thisLoad === latestLoad) timer = setTimeout(load, delay)
-}
-
-const loadWhenVisible = () => {
-  if (document.hidden) stopLoading()
-  else load()
-}
+})
 
 /** Runs one action at a time, so a double click can't start two giveaways */
 const run = async action => {
@@ -458,14 +441,4 @@ const cancel = giveaway => {
     change(giveaway, 'cancel')
   }
 }
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', loadWhenVisible)
-  load()
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', loadWhenVisible)
-  stopLoading()
-})
 </script>

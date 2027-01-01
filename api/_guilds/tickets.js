@@ -2,13 +2,12 @@
  * @module api/_guilds/tickets
  */
 
-import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import ReplyCount from '../../models/ReplyCount.js';
-import ScheduledJob from '../../models/ScheduledJob.js';
 import Ticket from '../../models/Ticket.js';
+import { describeRequest, sendRequest, stillWorking } from '../_lib/botRequest.js';
+import { isId } from '../_lib/checks.js';
 import { callDiscord, searchMembers, toMember } from '../_lib/discord.js';
-import { isId } from '../_lib/leveling.js';
 import { DISCORD_BUSY, getBotId, visibleTickets } from '../_lib/ticketAccess.js';
 import { getReplyPrefix, toPageMessages } from '../_lib/ticketMessages.js';
 import { UserError } from '../_lib/userError.js';
@@ -19,21 +18,17 @@ const MAX_MESSAGE_LENGTH = 2000;
 const MAX_REASON_LENGTH = 500;
 const MAX_REPLIES = 10;
 const MINUTE = 60_000;
-// A request that is older got lost, so another one may replace it
-const REQUEST_TIMEOUT = 5 * MINUTE;
 
 const UNKNOWN_CHANNEL = 10003;
 const MISSING_ACCESS = 50001;
 const MISSING_PERMISSIONS = 50013;
 
-// Must match the bot's utils/ticket.js
+// Must match the bot's utils/ticket/actions.js
 const CLOSED = 'This ticket is closed. Reopen it first.';
 const CANT_REMOVE_OPENER = "You can't remove the person who opened the ticket.";
 
 const THREAD_DELETED = 'The thread of this ticket was deleted in Discord.';
 const ASK_AN_ADMIN = 'Ask an admin to check my permissions.';
-
-const oldestPending = () => new Date(Date.now() - REQUEST_TIMEOUT);
 
 /** Finds a ticket that the user may see. The others look like tickets that don't exist. */
 async function findTicket(access, id) {
@@ -46,7 +41,7 @@ async function findTicket(access, id) {
 }
 
 function toResponse(ticket) {
-  const isLost = ticket.request?.requestedAt < oldestPending();
+  const { pendingAction, problem } = describeRequest(ticket);
   return {
     id: String(ticket._id),
     number: ticket.number,
@@ -62,8 +57,8 @@ function toResponse(ticket) {
     closedAt: ticket.closedAt,
     closedBy: ticket.closedBy?.name ?? null,
     closeReason: ticket.closeReason,
-    pendingAction: isLost ? null : (ticket.request?.action ?? null),
-    problem: isLost ? 'The bot has not done this yet. It may be offline.' : ticket.problem,
+    pendingAction,
+    problem,
   };
 }
 
@@ -285,7 +280,7 @@ async function explainRefusal(access, id, action) {
   if (action === 'claim' && claimer) {
     return refuse(`${claimer.id === access.me.id ? 'You' : claimer.name} already claimed this.`);
   }
-  return refuse('Still working on the last change. Try again in a moment.');
+  return stillWorking();
 }
 
 // What a ticket must be like for an action of the bot
@@ -298,8 +293,8 @@ const WHEN = {
   remove: { status: 'open' },
 };
 
-/** Leaves a change for the bot. One update checks and stores it, so two requests can't both pass. */
-async function sendRequest(access, { action, id, reason = '', userId = null }) {
+/** Asks the bot to change a ticket. */
+async function askBot(access, { action, id, reason = '', userId = null }) {
   const { guildId, me } = access;
   const { filter, ticket } = await findTicket(access, id);
   if (action === 'close' && typeof reason !== 'string') {
@@ -313,34 +308,17 @@ async function sendRequest(access, { action, id, reason = '', userId = null }) {
   if (action === 'remove' && userId === ticket.openerId) throw new UserError(CANT_REMOVE_OPENER);
 
   const request = {
-    id: randomUUID(),
     action,
     by: me,
     reason: action === 'close' ? reason.trim() : '',
     userId: isAboutPerson ? userId : null,
-    requestedAt: new Date(),
   };
-  const stored = await Ticket.findOneAndUpdate(
-    {
-      ...filter,
-      ...WHEN[action],
-      $or: [{ request: null }, { 'request.requestedAt': { $lt: oldestPending() } }],
-    },
-    { $set: { request, problem: null } }
-  );
-  if (!stored) throw await explainRefusal(access, id, action);
-
-  try {
-    await ScheduledJob.create({
-      type: 'ticket-request',
-      guildId,
-      runAt: new Date(),
-      data: { ticketId: id },
-    });
-  } catch (error) {
-    await Ticket.updateOne({ ...filter, 'request.id': request.id }, { $set: { request: null } });
-    throw error;
-  }
+  const isStored = await sendRequest(Ticket, { ...filter, ...WHEN[action] }, request, {
+    type: 'ticket-request',
+    guildId,
+    data: { ticketId: id },
+  });
+  if (!isStored) throw await explainRefusal(access, id, action);
   return { success: true };
 }
 
@@ -367,5 +345,5 @@ export async function changeTicket(req, access) {
   if (typeof body.action !== 'string' || !Object.hasOwn(WHEN, body.action)) {
     throw new UserError('Unknown action');
   }
-  return sendRequest(access, body);
+  return askBot(access, body);
 }

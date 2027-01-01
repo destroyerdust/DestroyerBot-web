@@ -361,194 +361,28 @@
           </div>
         </SettingCard>
 
-        <SettingCard title="Giveaway settings" description="Who can run giveaways in Discord">
-          <p v-if="roleWarning" class="flex items-start gap-2 text-sm text-accent">
-            <AppIcon name="warning" class="mt-0.5" />
-            {{ roleWarning }}
-          </p>
-          <RoleSelector
-            v-model="settings.giveaway.hostRoleIds"
-            :roles="roles"
-            any
-            :max="25"
-            label="Roles that can run giveaways"
-          />
-          <p class="text-xs text-faint">
-            These roles can use <code class="font-mono text-soft">/giveaway</code> in Discord, but
-            not this page. Members with Manage Server can use both
-          </p>
-          <div class="flex items-center justify-between gap-4">
-            <span class="text-sm">Also send winners a direct message</span>
-            <ToggleSwitch
-              v-model="settings.giveaway.dmWinners"
-              aria-label="Also send winners a direct message"
-            />
-          </div>
-        </SettingCard>
+        <GiveawaySettings v-model="settings.giveaway" :roles="roles" :role-warning="roleWarning" />
 
-        <SettingCard
-          title="Live alerts"
-          description="Tell members when a streamer goes live on Twitch, Kick or YouTube"
-        >
-          <div class="flex items-center justify-between gap-4">
-            <span class="text-sm">Post live alerts</span>
-            <ToggleSwitch v-model="settings.live.enabled" aria-label="Post live alerts" />
-          </div>
-          <ChannelSelector
-            v-model="settings.live.channelId"
-            :channels="channels"
-            label="Channel for live alerts"
-            :warning="channelWarning"
-          />
-          <div class="space-y-2">
-            <label for="live-message" class="block text-sm text-soft">Alert message</label>
-            <textarea
-              id="live-message"
-              v-model="settings.live.message"
-              placeholder="{streamer} is live on {platform}!"
-              maxlength="1000"
-              required
-              class="field"
-              rows="3"
-              aria-describedby="live-message-help"
-            ></textarea>
-            <p id="live-message-help" class="text-xs text-faint">
-              Fills in <code v-pre class="font-mono text-soft">{streamer}</code>,
-              <code v-pre class="font-mono text-soft">{title}</code>,
-              <code v-pre class="font-mono text-soft">{game}</code>,
-              <code v-pre class="font-mono text-soft">{platform}</code> and
-              <code v-pre class="font-mono text-soft">{url}</code>
-            </p>
-          </div>
-          <!-- The other role warnings are about giving out roles, and the bot only pings this one -->
-          <p
-            v-if="roleWarning && roles.length === 0"
-            class="flex items-start gap-2 text-sm text-accent"
-          >
-            <AppIcon name="warning" class="mt-0.5" />
-            {{ roleWarning }}
-          </p>
-          <RoleSelector
-            :model-value="settings.live.roleId ? [settings.live.roleId] : []"
-            :roles="roles"
-            any
-            :max="1"
-            label="Role to ping"
-            @update:model-value="([roleId = null]) => (settings.live.roleId = roleId)"
-          />
-          <div class="space-y-2">
-            <label for="live-on-end" class="block text-sm text-soft">When the stream ends</label>
-            <select id="live-on-end" v-model="settings.live.onEnd" class="field">
-              <option value="edit">Change the alert to say it ended</option>
-              <option value="delete">Delete the alert</option>
-            </select>
-          </div>
-          <LiveStreamers
-            ref="liveStreamers"
-            v-model="settings.live.streamers"
-            :guild-id="guildId"
-            :roles="roles"
-            :channels="channels"
-          />
-        </SettingCard>
+        <LiveSettings
+          ref="liveSettings"
+          v-model="settings.live"
+          :guild-id="guildId"
+          :roles="roles"
+          :role-warning="roleWarning"
+          :channels="channels"
+          :channel-warning="channelWarning"
+        />
 
-        <SettingCard
-          title="Tickets"
-          description="Members open a private ticket, and staff answer it in Discord or on the Tickets page"
-        >
-          <!-- The other role warnings are about giving out roles -->
-          <p
-            v-if="roleWarning && roles.length === 0"
-            class="flex items-start gap-2 text-sm text-accent"
-          >
-            <AppIcon name="warning" class="mt-0.5" />
-            {{ roleWarning }}
-          </p>
-          <TicketTypes v-model="settings.tickets.types" :roles="roles" />
-          <ChannelSelector
-            v-model="settings.tickets.panelChannelId"
-            :channels="channels"
-            label="Channel for the panel"
-            :warning="channelWarning"
-          />
-          <p class="text-xs text-faint">
-            The panel is the message members click to open a ticket. Tickets become private threads
-            in this channel. Anyone who can manage threads there can also see every ticket, so check
-            who can
-          </p>
-          <div class="space-y-2">
-            <label for="ticket-panel-title" class="block text-sm text-soft">Panel title</label>
-            <input
-              id="ticket-panel-title"
-              v-model="settings.tickets.panelTitle"
-              type="text"
-              maxlength="100"
-              required
-              class="field"
-            />
-          </div>
-          <div class="space-y-2">
-            <label for="ticket-panel-description" class="block text-sm text-soft">Panel text</label>
-            <textarea
-              id="ticket-panel-description"
-              v-model="settings.tickets.panelDescription"
-              maxlength="2000"
-              rows="3"
-              class="field"
-            ></textarea>
-          </div>
-          <TicketPanel
-            ref="ticketPanel"
-            :guild-id="guildId"
-            :channels="channels"
-            :unsaved="hasUnsavedTickets"
-          />
-          <ChannelSelector
-            v-model="settings.tickets.transcriptChannelId"
-            :channels="channels"
-            label="Channel for transcripts"
-            :warning="channelWarning"
-          />
-          <p class="text-xs text-faint">
-            The bot saves every message of a closed ticket there, so pick a private staff channel.
-            Without a channel, nothing is saved
-          </p>
-          <div class="space-y-2">
-            <label for="ticket-limit" class="block text-sm text-soft"
-              >Open tickets per member</label
-            >
-            <input
-              id="ticket-limit"
-              v-model.number="settings.tickets.maxOpenPerMember"
-              type="number"
-              min="1"
-              max="5"
-              step="1"
-              required
-              class="field w-32"
-            />
-          </div>
-          <div class="space-y-2">
-            <label for="ticket-auto-close" class="block text-sm text-soft"
-              >Close after days without a message</label
-            >
-            <input
-              id="ticket-auto-close"
-              v-model.number="settings.tickets.autoCloseDays"
-              type="number"
-              min="0"
-              max="30"
-              step="1"
-              required
-              class="field w-32"
-              aria-describedby="ticket-auto-close-help"
-            />
-            <p id="ticket-auto-close-help" class="text-xs text-faint">
-              0 keeps tickets open. The member gets a warning 24 hours before, or 12 hours if you
-              pick 1 day
-            </p>
-          </div>
-        </SettingCard>
+        <TicketSettings
+          ref="ticketSettings"
+          v-model="settings.tickets"
+          :guild-id="guildId"
+          :roles="roles"
+          :role-warning="roleWarning"
+          :channels="channels"
+          :channel-warning="channelWarning"
+          :unsaved="hasUnsavedTickets"
+        />
 
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
@@ -677,11 +511,11 @@ import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
 import Giveaways from '@/components/ui/Giveaways.vue'
-import LiveStreamers from '@/components/ui/LiveStreamers.vue'
+import LiveSettings from '@/components/ui/LiveSettings.vue'
+import GiveawaySettings from '@/components/ui/GiveawaySettings.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
-import TicketPanel from '@/components/ui/TicketPanel.vue'
-import TicketTypes from '@/components/ui/TicketTypes.vue'
+import TicketSettings from '@/components/ui/TicketSettings.vue'
 
 const route = useRoute()
 
@@ -823,8 +657,8 @@ const applySettings = loaded => {
 
 const roleMenus = ref(null)
 const giveaways = ref(null)
-const liveStreamers = ref(null)
-const ticketPanel = ref(null)
+const ticketSettings = ref(null)
+const liveSettings = ref(null)
 
 const hasUnsavedChanges = () =>
   Boolean(roleMenus.value?.isDirty || giveaways.value?.isDirty) ||
@@ -953,8 +787,8 @@ const saveSettings = async () => {
       const data = await response.json()
       applySettings(data.settings)
       showNotification('Settings saved', 'success')
-      liveStreamers.value?.load()
-      ticketPanel.value?.load()
+      ticketSettings.value?.load()
+      liveSettings.value?.load()
     } else {
       // These explain what to change. Other errors are not meant for users
       const explained = [400, 409, 502].includes(response.status)

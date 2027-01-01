@@ -14,6 +14,7 @@ const GUILD = '100'
 const OTHER_GUILD = '200'
 const MANAGER = '1001'
 const MINUTE = 60_000
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/
 const DAY = 24 * 60 * MINUTE
 
 const NOT_VALID = 'The giveaway is not valid.'
@@ -171,6 +172,7 @@ test('a start stores the giveaway and asks the bot to post it', { skip }, async 
   assert.ok(Math.abs(endsAt - Date.now() - 90 * MINUTE) < MINUTE)
   assert.equal(deleteAt - endsAt, 30 * DAY)
   assert.deepEqual([request.action, request.userId], ['start', null])
+  assert.match(request.id, UUID)
   assert.ok(Math.abs(request.requestedAt - Date.now()) < MINUTE)
   await assertJob(String(_id))
 })
@@ -314,7 +316,7 @@ test('each action is refused in the wrong state', { skip }, async () => {
 })
 
 test('every action waits for a pending request', { skip }, async () => {
-  const pending = (action) => ({ action, userId: null, requestedAt: new Date(Date.now() - 4 * MINUTE) })
+  const pending = (action) => ({ id: 'r1', action, userId: null, requestedAt: new Date(Date.now() - 4 * MINUTE) })
   for (const [action, giveaway] of [
     ['end', await give({ request: pending('cancel') })],
     ['cancel', await give({ request: pending('end') })],
@@ -339,7 +341,7 @@ test('of two requests at the same moment only one is stored', { skip }, async ()
 
 test('a request that the bot never answered is shown, and can be replaced', { skip }, async () => {
   const requestedAt = new Date(Date.now() - 6 * MINUTE)
-  const giveaway = await give({ request: { action: 'end', userId: null, requestedAt } })
+  const giveaway = await give({ request: { id: 'r1', action: 'end', userId: null, requestedAt } })
   const shown = async () => (await list()).map((g) => [g.status, g.pendingAction, g.isLate, g.problem])
   assert.deepEqual(await shown(), [['active', null, true, NO_ANSWER]])
   assert.deepEqual(await post({ action: 'cancel', id: giveaway.id }), done)
