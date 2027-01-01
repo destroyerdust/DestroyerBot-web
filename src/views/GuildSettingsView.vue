@@ -386,6 +386,72 @@
           </div>
         </SettingCard>
 
+        <SettingCard
+          title="Live alerts"
+          description="Tell members when a streamer goes live on Twitch, Kick or YouTube"
+        >
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Post live alerts</span>
+            <ToggleSwitch v-model="settings.live.enabled" aria-label="Post live alerts" />
+          </div>
+          <ChannelSelector
+            v-model="settings.live.channelId"
+            :channels="channels"
+            label="Channel for live alerts"
+            :warning="channelWarning"
+          />
+          <div class="space-y-2">
+            <label for="live-message" class="block text-sm text-soft">Alert message</label>
+            <textarea
+              id="live-message"
+              v-model="settings.live.message"
+              placeholder="{streamer} is live on {platform}!"
+              maxlength="1000"
+              required
+              class="field"
+              rows="3"
+              aria-describedby="live-message-help"
+            ></textarea>
+            <p id="live-message-help" class="text-xs text-faint">
+              Fills in <code v-pre class="font-mono text-soft">{streamer}</code>,
+              <code v-pre class="font-mono text-soft">{title}</code>,
+              <code v-pre class="font-mono text-soft">{game}</code>,
+              <code v-pre class="font-mono text-soft">{platform}</code> and
+              <code v-pre class="font-mono text-soft">{url}</code>
+            </p>
+          </div>
+          <!-- The other role warnings are about giving out roles, and the bot only pings this one -->
+          <p
+            v-if="roleWarning && roles.length === 0"
+            class="flex items-start gap-2 text-sm text-accent"
+          >
+            <AppIcon name="warning" class="mt-0.5" />
+            {{ roleWarning }}
+          </p>
+          <RoleSelector
+            :model-value="settings.live.roleId ? [settings.live.roleId] : []"
+            :roles="roles"
+            any
+            :max="1"
+            label="Role to ping"
+            @update:model-value="([roleId = null]) => (settings.live.roleId = roleId)"
+          />
+          <div class="space-y-2">
+            <label for="live-on-end" class="block text-sm text-soft">When the stream ends</label>
+            <select id="live-on-end" v-model="settings.live.onEnd" class="field">
+              <option value="edit">Change the alert to say it ended</option>
+              <option value="delete">Delete the alert</option>
+            </select>
+          </div>
+          <LiveStreamers
+            ref="liveStreamers"
+            v-model="settings.live.streamers"
+            :guild-id="guildId"
+            :roles="roles"
+            :channels="channels"
+          />
+        </SettingCard>
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -513,6 +579,7 @@ import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
 import Giveaways from '@/components/ui/Giveaways.vue'
+import LiveStreamers from '@/components/ui/LiveStreamers.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
@@ -561,6 +628,7 @@ const loggingOut = ref(false)
  * @property {Object} leveling - XP, levels and reward roles. models/GuildSettings.js describes each field
  * @property {Object} birthday - Birthday posts and role. models/GuildSettings.js describes each field
  * @property {Object} giveaway - Who runs giveaways and how winners hear. models/GuildSettings.js describes each field
+ * @property {Object} live - Alerts for streamers that go live. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -619,6 +687,14 @@ const settings = ref({
     hostRoleIds: [],
     dmWinners: false,
   },
+  live: {
+    enabled: false,
+    channelId: null,
+    message: '',
+    roleId: null,
+    onEnd: 'edit',
+    streamers: [],
+  },
 })
 
 // Browsers name some timezones differently, so the stored name can be missing from their list
@@ -637,6 +713,7 @@ const applySettings = loaded => {
 
 const roleMenus = ref(null)
 const giveaways = ref(null)
+const liveStreamers = ref(null)
 
 const hasUnsavedChanges = () =>
   Boolean(roleMenus.value?.isDirty || giveaways.value?.isDirty) ||
@@ -731,6 +808,7 @@ const saveSettings = async () => {
   const leveling = changedFields(savedSettings.leveling, settings.value.leveling)
   const birthday = changedFields(savedSettings.birthday, settings.value.birthday)
   const giveaway = changedFields(savedSettings.giveaway, settings.value.giveaway)
+  const live = changedFields(savedSettings.live, settings.value.live)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -739,13 +817,14 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway }),
+      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway, live }),
     })
 
     if (response.ok) {
       const data = await response.json()
       applySettings(data.settings)
       showNotification('Settings saved', 'success')
+      liveStreamers.value?.load()
     } else {
       // These two explain what to change. Other errors are not meant for users
       const explained = [400, 502].includes(response.status)
