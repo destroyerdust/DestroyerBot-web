@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/giveaway`, `/giveaway-settings`, `/live`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/giveaway`, `/giveaway-settings`, `/live`, `/ticket`, `/ticket-settings`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -44,8 +44,9 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 ### User Dashboard
 - **Discord Authentication** - Secure OAuth 2.0 login flow
 - **User Profile Display** - Shows Discord avatar, username, email, and user ID
-- **Server List** - Counts the servers you can manage and shows whether you are the owner or a manager
+- **Server List** - Counts the servers you can manage or answer tickets in, and shows your part in each
 - **Guild Management** - View and configure settings for servers where you have admin permissions
+- **Ticket Inbox** - Read, answer, claim, close and reopen tickets. Ticket staff can use it without Manage Server
 - **Session Management** - Cookie-based authentication with 7-day expiration
 - **Logout Functionality** - Secure session termination with error handling and loading states
 
@@ -71,6 +72,9 @@ DestroyerBot-web/
 │   │   ├── live.js                # Live alert settings checks
 │   │   ├── memberLevels.js        # Reads and changes member XP
 │   │   ├── roleMenu.js            # Role menu checks and Discord posts
+│   │   ├── ticketAccess.js        # Who may see which tickets
+│   │   ├── ticketMessages.js      # Discord messages as plain text
+│   │   ├── tickets.js             # Ticket settings checks
 │   │   └── userError.js           # Errors that are shown to the user
 │   │
 │   ├── auth/                      # Authentication endpoints
@@ -87,7 +91,9 @@ DestroyerBot-web/
 │   │   ├── live.js                # List streamers and whether they are live
 │   │   ├── roles.js               # Get guild roles
 │   │   ├── rolemenus.js           # List, save, post and delete role menus
-│   │   └── settings.js            # Save guild settings
+│   │   ├── settings.js            # Save guild settings
+│   │   ├── ticketPanel.js         # Ask the bot to post the ticket panel
+│   │   └── tickets.js             # List, read and answer tickets
 │   │
 │   ├── guilds.js                  # The function for all guild endpoints
 │   └── health.js                  # Health check endpoint
@@ -111,6 +117,11 @@ DestroyerBot-web/
 │   │       ├── RoleMenus.vue      # Role menu list and editor
 │   │       ├── Giveaways.vue      # Giveaway list and form
 │   │       ├── LiveStreamers.vue  # Followed streamers list and form
+│   │       ├── TicketTypes.vue    # Ticket type list and form
+│   │       ├── TicketPanel.vue    # State of the message that opens tickets
+│   │       ├── TicketConversation.vue # One ticket with its actions
+│   │       ├── TicketMessage.vue  # One message of a ticket
+│   │       ├── TicketPeople.vue   # People in a ticket
 │   │       ├── GuildHeader.vue    # Server name and tabs
 │   │       ├── MemberXpForm.vue   # Form to change XP or levels
 │   │       ├── SettingCard.vue    # Settings card container
@@ -121,6 +132,7 @@ DestroyerBot-web/
 │   │   ├── DashboardView.vue      # User dashboard (authenticated)
 │   │   ├── GuildSettingsView.vue  # Guild settings page
 │   │   ├── GuildLeaderboardView.vue # Leaderboard page of a guild
+│   │   ├── GuildTicketsView.vue   # Ticket inbox of a guild
 │   │   ├── TermsView.vue          # Terms of service
 │   │   └── PrivacyView.vue        # Privacy policy
 │   │
@@ -128,6 +140,7 @@ DestroyerBot-web/
 │   │   ├── useAuth.js             # Authentication logic
 │   │   ├── useNotification.js     # Notification system
 │   │   ├── useDebounce.js         # Debounce utility
+│   │   ├── usePolling.js          # Loads again while the page is in view
 │   │   ├── useCountUp.js          # Counter animations
 │   │   └── useScrollReveal.js     # Scroll reveal effects
 │   │
@@ -136,7 +149,12 @@ DestroyerBot-web/
 │   │   ├── birthdayPreview.js     # Sample birthday post
 │   │   ├── callApi.js             # Calls the dashboard endpoints
 │   │   ├── changedFields.js       # Settings that changed since the page loaded
-│   │   └── streamerNames.js       # Reads the name or link of a streamer
+│   │   ├── formatTime.js          # Date and time as text
+│   │   ├── keepFocus.js           # Keyboard focus when a list changes
+│   │   ├── streamerNames.js       # Reads the name or link of a streamer
+│   │   ├── ticketDrafts.js        # Replies that were not sent yet
+│   │   ├── ticketMessages.js      # Adds new messages to the ones on screen
+│   │   └── ticketPanelPolling.js  # When the ticket panel loads again
 │   │
 │   ├── data/                      # Static data and configurations
 │   │   ├── commands.js            # Bot command showcase data

@@ -152,6 +152,20 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
+    command: '/ticket close [reason]',
+    description:
+      'Close a private ticket and save its transcript. Staff can also claim and reopen tickets, and add or remove people.',
+    example: '/ticket close Solved',
+  },
+  {
+    category: 'moderation',
+    command: '/ticket-settings type-add <name> <staff-role>',
+    description:
+      'Let members open private tickets with a button. Choose the types, who answers them and where transcripts go. Requires Manage Server permission.',
+    example: '/ticket-settings type-add Support @Helpers',
+  },
+  {
+    category: 'moderation',
     command: '/setcommandrole <command> <role>',
     description:
       'Assign a role to a command for permission control. Requires Manage Server permission. Part of the role-based permission system.',

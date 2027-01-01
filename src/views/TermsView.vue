@@ -34,6 +34,7 @@
         messages, with their authors, to the log channel you pick.
       </li>
       <li>Who can read that log channel, and how long its messages stay there.</li>
+      <li>Who answers and can read tickets, and who can read the channel for their transcripts.</li>
     </ul>
 
     <h2>What you must not do</h2>
