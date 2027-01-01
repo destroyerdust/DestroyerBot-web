@@ -152,13 +152,14 @@
  * @example
  * <LiveStreamers
  *   ref="liveStreamers"
- *   v-model="settings.live.streamers"
+ *   v-model="live.streamers"
  *   :guild-id="guildId"
  *   :roles="roles"
  *   :channels="channels"
  * />
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { usePolling } from '@/composables/usePolling.js'
 import { POLL_DELAY, POLL_LIMIT, POLL_OFFLINE_DELAY } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
 import { PLATFORM_LABELS, parseStreamer } from '@/utils/streamerNames.js'
@@ -302,17 +303,10 @@ const remove = async index => {
   nameInput.value.focus()
 }
 
-let timer = null
-// Goes up with every load. An answer to an earlier one is out of date, so it is dropped
-let latestLoad = 0
+// Since when the bot has been looking up a streamer, or null
+let checkingSince = null
 
-const stopLoading = () => {
-  clearTimeout(timer)
-  latestLoad++
-}
-
-const ask = async slowDownAt => {
-  const thisLoad = latestLoad
+const { reload } = usePolling(async isCurrent => {
   let loaded = null
   let problem = ''
   try {
@@ -320,34 +314,19 @@ const ask = async slowDownAt => {
   } catch (err) {
     problem = err.message
   }
-  if (thisLoad !== latestLoad) return
+  if (!isCurrent()) return null
   states.value = loaded
   loadError.value = problem
-  const isWaiting = loaded?.some(({ state }) => state === 'checking')
+  if (!loaded?.some(({ state }) => state === 'checking')) return null
+  checkingSince ??= Date.now()
   // After a while the bot seems to be offline, so ask less often
-  const delay = Date.now() < slowDownAt ? POLL_DELAY : POLL_OFFLINE_DELAY
-  if (isWaiting) timer = setTimeout(() => ask(slowDownAt), delay)
-}
+  return Date.now() - checkingSince < POLL_LIMIT ? POLL_DELAY : POLL_OFFLINE_DELAY
+})
 
 /** Loads the states, and keeps asking if the bot is still looking up a streamer */
 const load = () => {
-  stopLoading()
-  return ask(Date.now() + POLL_LIMIT)
+  checkingSince = null
+  return reload()
 }
 defineExpose({ load })
-
-const loadWhenVisible = () => {
-  if (document.hidden) stopLoading()
-  else load()
-}
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', loadWhenVisible)
-  load()
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', loadWhenVisible)
-  stopLoading()
-})
 </script>

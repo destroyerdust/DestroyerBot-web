@@ -4,7 +4,7 @@
  */
 
 import { logDiscordAPICall, logDiscordAPIResponse, retryWhenLimited } from './discord.js';
-import { loadGuildSettings } from './guildSettings.js';
+import { UserError } from './userError.js';
 
 const MAX_ROLES = 5;
 const MAX_DELAY_MINUTES = 7 * 24 * 60;
@@ -73,74 +73,74 @@ export async function getGuildRoles(token, guildId) {
   };
 }
 
+/** Lists the roles of a server, or throws a UserError when Discord does not answer. */
+export async function loadRolesToCheck(token, guildId) {
+  try {
+    return (await getGuildRoles(token, guildId)).roles;
+  } catch (error) {
+    console.error('Error checking new roles:', error);
+    throw new UserError('Could not check the new roles with Discord. Try again later.', 502);
+  }
+}
+
 /**
  * Checks roles that the bot will give out, before they are saved.
  *
  * @param {string} token - Discord OAuth access token
  * @param {string} guildId - Discord guild (server) ID
  * @param {string[]} added - IDs of the newly added roles. Discord is not asked when there are none
- * @returns {Promise<{status: number, error: string}|null>} The error response to send, or null
+ * @throws {UserError} When a role is not allowed, or Discord does not answer
  */
 export async function checkAddedRoles(token, guildId, added) {
-  if (added.length === 0) return null;
-  const refuse = error => ({ status: 400, error });
-
-  let roles;
-  try {
-    ({ roles } = await getGuildRoles(token, guildId));
-  } catch (error) {
-    console.error('Error checking new roles:', error);
-    return { status: 502, error: 'Could not check the new roles with Discord. Try again later.' };
-  }
+  if (added.length === 0) return;
+  const roles = await loadRolesToCheck(token, guildId);
   const addedRoles = added.map(id => roles.find(role => role.id === id));
   if (addedRoles.some(role => !role?.botCanGive)) {
-    return refuse("I can't give out that role. Move my role above it, or pick another.");
+    throw new UserError("I can't give out that role. Move my role above it, or pick another.");
   }
   if (addedRoles.some(role => !role.userCanPick)) {
-    return refuse('You can only pick roles below your own highest role.');
+    throw new UserError('You can only pick roles below your own highest role.');
   }
-  return null;
 }
 
 /**
  * Checks autorole changes before they are saved. Only newly added roles are checked with Discord,
  * so a role that is already set never blocks saving the rest of the page.
  *
- * @param {string} token - Discord OAuth access token
- * @param {string} guildId - Discord guild (server) ID
- * @param {Object} [changes] - The autorole fields sent by the dashboard
- * @returns {Promise<{status: number, error: string}|null>} The error response to send, or null
+ * @param {Object} changes - The autorole fields sent by the dashboard
+ * @param {Object} current - The stored autorole settings
+ * @param {{token: string, guildId: string}} access
+ * @returns {Promise<Object>} The changes to save
+ * @throws {UserError} When a change is not allowed
  */
-export async function checkAutorole(token, guildId, changes) {
-  if (!changes) return null;
-  const { autorole: current } = await loadGuildSettings(guildId);
+export async function checkAutorole(changes, current, { token, guildId }) {
   const next = { ...current, ...changes };
   const roleLists = [next.roleIds, next.botRoleIds];
-  const refuse = error => ({ status: 400, error });
 
   if (
     typeof next.enabled !== 'boolean' ||
     typeof next.restoreEnabled !== 'boolean' ||
     !roleLists.every(Array.isArray)
   ) {
-    return refuse('The autorole settings are not valid.');
+    throw new UserError('The autorole settings are not valid.');
   }
   if (
     !Number.isInteger(next.delayMinutes) ||
     next.delayMinutes < 0 ||
     next.delayMinutes > MAX_DELAY_MINUTES
   ) {
-    return refuse('The autorole delay must be a whole number of minutes from 0 to 10,080.');
+    throw new UserError('The autorole delay must be a whole number of minutes from 0 to 10,080.');
   }
   if (roleLists.some(roleIds => new Set(roleIds).size > MAX_ROLES)) {
-    return refuse('You can have up to 5 roles here. Remove one first.');
+    throw new UserError('You can have up to 5 roles here. Remove one first.');
   }
   if (next.enabled && !current.enabled && roleLists.flat().length === 0) {
-    return refuse('Add a role before turning this on.');
+    throw new UserError('Add a role before turning this on.');
   }
 
-  return checkAddedRoles(token, guildId, [
+  await checkAddedRoles(token, guildId, [
     ...next.roleIds.filter(id => !current.roleIds.includes(id)),
     ...next.botRoleIds.filter(id => !current.botRoleIds.includes(id)),
   ]);
+  return changes;
 }
