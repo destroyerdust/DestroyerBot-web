@@ -127,6 +127,7 @@ DestroyerBot-web/
 │   │
 │   ├── utils/                     # Utility functions and constants
 │   │   ├── animations.js          # Centralized animation timing constants
+│   │   ├── birthdayPreview.js     # Sample birthday post
 │   │   ├── callApi.js             # Calls the dashboard endpoints
 │   │   └── changedFields.js       # Settings that changed since the page loaded
 │   │

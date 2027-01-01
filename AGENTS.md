@@ -154,6 +154,7 @@ All serverless functions are in `/api`:
 Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
 - `autorole.js` - Reads guild roles and checks autorole changes with the same rules as the bot
+- `birthday.js` - Checks birthday settings with the same rules as the bot. Members' birthdays are personal data that only the bot reads, so don't add them here
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
@@ -210,6 +211,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### Utilities (`/src/utils`)
 - `animations.js` - **Centralized animation timing constants** including durations, delays, debounce timings, and notification durations. Always import timing values from this file instead of using magic numbers.
+- `birthdayPreview.js` - Writes a sample birthday post. Must fill in the message like the bot's `buildPost`
 - `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
 
