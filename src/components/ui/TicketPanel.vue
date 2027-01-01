@@ -58,8 +58,9 @@
 import { computed, ref } from 'vue'
 import { useNotification } from '@/composables/useNotification.js'
 import { usePolling } from '@/composables/usePolling.js'
-import { NOTIFICATION_DURATION, POLL_DELAY } from '@/utils/animations.js'
+import { NOTIFICATION_DURATION } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
+import { getPanelDelay } from '@/utils/ticketPanelPolling.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 /**
@@ -105,7 +106,7 @@ const { reload: load } = usePolling(async isCurrent => {
     if (!isCurrent()) return null
     panel.value = loaded
     loadError.value = ''
-    return loaded.isPending ? POLL_DELAY : null
+    return getPanelDelay(loaded)
   } catch (err) {
     if (isCurrent()) loadError.value = err.message
     return null

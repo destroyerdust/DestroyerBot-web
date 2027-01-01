@@ -58,7 +58,7 @@ const job = (fields) =>
 const refused = (status, error) => ({ status, body: { error } })
 const panel = (fields) => ({
   status: 200,
-  body: { channelId: null, messageId: null, isPending: false, problem: null, ...fields },
+  body: { channelId: null, messageId: null, isPending: false, isLate: false, problem: null, ...fields },
 })
 
 test('the panel shows where it is posted, or that it is not', { skip }, async () => {
@@ -89,7 +89,7 @@ test('only a recent job of this server for the panel counts as pending', { skip 
   assert.deepEqual(await request('GET'), panel({ isPending: true }))
   const createdAt = new Date(Date.now() - 6 * MINUTE)
   await ScheduledJob.updateMany({}, { $set: { createdAt } }, { timestamps: false, overwriteImmutable: true })
-  assert.deepEqual(await request('GET'), panel({ problem: NO_ANSWER }))
+  assert.deepEqual(await request('GET'), panel({ isLate: true, problem: NO_ANSWER }))
 })
 
 test('a panel without a channel or a type is not posted', { skip }, async () => {

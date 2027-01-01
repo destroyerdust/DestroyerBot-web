@@ -18,9 +18,10 @@ export const requestPanel = guildId =>
 /**
  * GET /api/guilds/:guildId/ticket-panel tells whether the message that members click is posted.
  *
- * Response: { channelId, messageId, isPending, problem }
+ * Response: { channelId, messageId, isPending, isLate, problem }
  * - channelId and messageId are where the message is now, or null
- * - isPending is true until the bot has done the last request
+ * - isPending is true until the bot has done the last request, or until it is late
+ * - isLate is true when the bot has not done it for 5 minutes. It may still do it later
  * - problem says why the bot could not do it, or is null
  */
 export async function getPanel(req, { guildId }) {
@@ -32,13 +33,14 @@ export async function getPanel(req, { guildId }) {
       status: { $in: ['pending', 'running'] },
     }).sort({ createdAt: -1 }),
   ]);
-  const isLost = Boolean(job) && Date.now() - job.createdAt > JOB_TIMEOUT;
-  const isPending = Boolean(job) && !isLost;
+  const isLate = Boolean(job) && Date.now() - job.createdAt > JOB_TIMEOUT;
+  const isPending = Boolean(job) && !isLate;
   return {
     channelId: tickets.panelPostedChannelId,
     messageId: tickets.panelMessageId,
     isPending,
-    problem: isLost
+    isLate,
+    problem: isLate
       ? 'The bot has not done this yet. It may be offline.'
       : isPending
         ? null
