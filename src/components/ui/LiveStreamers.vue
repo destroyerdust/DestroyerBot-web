@@ -159,15 +159,12 @@
  * />
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { POLL_DELAY, POLL_LIMIT } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
 import { PLATFORM_LABELS, parseStreamer } from '@/utils/streamerNames.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const MAX_STREAMERS = 25
-
-/** How long to wait before asking again about streamers that are being checked, and when to give up */
-const POLL_DELAY = 3000
-const POLL_LIMIT = 2 * 60_000
 
 const PICKERS = [
   { field: 'channelId', label: 'Channel', noun: 'Channel', list: 'channels' },
