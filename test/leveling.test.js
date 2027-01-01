@@ -1,14 +1,9 @@
-import { beforeEach, mock, test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import mongoose from 'mongoose'
-import GuildCache from '../models/GuildCache.js'
-import GuildSettings from '../models/GuildSettings.js'
+import { GUILD, fakeSettings } from './helpers/fakeSettings.js'
 import { requestGuilds } from './helpers/requestGuilds.js'
 import { changedFields } from '../src/utils/changedFields.js'
 
-const { BSON } = mongoose.mongo
-const GUILD = '100'
-const role = (id, position, extra) => ({ id, name: `role ${id}`, position, permissions: '0', ...extra })
 const CANNOT_GIVE = "I can't give out that role. Move my role above it, or pick another."
 const TOO_HIGH = 'You can only pick roles below your own highest role.'
 const DEFAULTS = {
@@ -26,61 +21,18 @@ const DEFAULTS = {
   maxLevel: 500,
 }
 
-const toStored = (value) => BSON.deserialize(BSON.serialize({ value })).value
-
-let stored
-let discord
-
+let fakes
 beforeEach(() => {
-  mock.restoreAll()
-  for (const method of ['log', 'warn', 'error']) mock.method(console, method, () => {})
-  process.env.BOT_TOKEN = 'bot-token'
-  stored = { guildId: GUILD }
-  mock.method(mongoose, 'connect', async () => mongoose)
-  mock.method(GuildCache, 'findOne', async () => null)
-  mock.method(GuildCache, 'findOneAndUpdate', async () => null)
-  mock.method(GuildSettings.collection, 'findOne', async () => structuredClone(stored))
-  mock.method(GuildSettings.collection, 'findOneAndUpdate', async (filter, { $set }) => {
-    for (const [path, value] of Object.entries(toStored($set))) {
-      const [section, field] = path.split('.')
-      if (field) stored[section] = { ...stored[section], [field]: value }
-      else stored[section] = value
-    }
-    return structuredClone(stored)
-  })
-
-  discord = {
-    'Bearer token /users/@me/guilds': [{ id: GUILD, name: 'Server', permissions: '32' }],
-    'Bearer token /users/@me': { id: 'admin' },
-    'Bot bot-token /users/@me': { id: 'bot' },
-    [`Bot bot-token /guilds/${GUILD}`]: {
-      owner_id: 'owner',
-      roles: [
-        role(GUILD, 0),
-        role('1', 1),
-        role('2', 2),
-        role('4', 4, { managed: true }),
-        role('6', 6),
-        role('10', 10, { permissions: String(1 << 28) }),
-        role('11', 11),
-      ],
-    },
-    [`Bot bot-token /guilds/${GUILD}/members/admin`]: { roles: ['6'] },
-    [`Bot bot-token /guilds/${GUILD}/members/bot`]: { roles: ['10'] },
-  }
-  mock.method(globalThis, 'fetch', async (url, { headers }) => {
-    const key = `${headers.Authorization} ${url.replace(/^https:\/\/discord\.com\/api(\/v10)?/, '')}`
-    return Response.json(discord[key] ?? {}, { status: discord[key] ? 200 : 403 })
-  })
+  fakes = fakeSettings()
 })
 
 const cookies = { discord_token: 'token' }
 const saveSettings = (body) => requestGuilds('POST', `/${GUILD}/settings`, { cookies, body })
 const save = (leveling, rest) => saveSettings({ ...rest, leveling })
 const refusal = async (leveling, rest) => {
-  const before = structuredClone(stored)
+  const before = structuredClone(fakes.stored)
   const { status, body } = await save(leveling, rest)
-  assert.deepEqual(stored, before, `nothing is saved for ${JSON.stringify(leveling)}`)
+  assert.deepEqual(fakes.stored, before, `nothing is saved for ${JSON.stringify(leveling)}`)
   return [status, body.error]
 }
 const ids = (count, first = 1000) => Array.from({ length: count }, (_, i) => String(first + i))
@@ -109,11 +61,11 @@ test('each leveling field is saved on its own and leaves the others alone', asyn
     maxLevel: 30,
   }
   for (const [field, value] of Object.entries(values)) {
-    stored = { guildId: GUILD, leveling: structuredClone(DEFAULTS) }
+    fakes.stored = { guildId: GUILD, leveling: structuredClone(DEFAULTS) }
     const { status, body } = await save({ [field]: value })
     assert.equal(status, 200, field)
     assert.deepEqual(body.settings.leveling, { ...DEFAULTS, [field]: value })
-    assert.deepEqual(stored.leveling, { ...DEFAULTS, [field]: value })
+    assert.deepEqual(fakes.stored.leveling, { ...DEFAULTS, [field]: value })
   }
 })
 
@@ -132,10 +84,10 @@ test('values exactly at each limit are accepted', async () => {
     { rewards: [{ level: 500, roleId: '1' }] },
     { announceMode: 'fixed', announceChannelId: '500' },
   ]) {
-    stored = { guildId: GUILD }
+    fakes.stored = { guildId: GUILD }
     assert.equal((await save(leveling)).status, 200, JSON.stringify(leveling))
     for (const [field, value] of Object.entries(leveling)) {
-      assert.deepEqual(stored.leveling[field], value)
+      assert.deepEqual(fakes.stored.leveling[field], value)
     }
   }
 })
@@ -203,7 +155,7 @@ test('the minimum XP is compared with the stored maximum, and the other way roun
 
 test('the fixed mode needs a channel, sent now or stored before', async () => {
   assert.equal((await refusal({ announceMode: 'fixed' }))[0], 400)
-  stored.leveling = { announceChannelId: '500' }
+  fakes.stored.leveling = { announceChannelId: '500' }
   assert.equal((await save({ announceMode: 'fixed' })).status, 200)
   assert.equal((await refusal({ announceChannelId: null }))[0], 400)
   assert.equal((await save({ announceMode: 'current', announceChannelId: null })).status, 200)
@@ -211,20 +163,20 @@ test('the fixed mode needs a channel, sent now or stored before', async () => {
 
 test('the level-up message is stored without spaces around it, which do not count', async () => {
   await save({ message: `  ${'x'.repeat(2000)}\n` })
-  assert.equal(stored.leveling.message, 'x'.repeat(2000))
+  assert.equal(fakes.stored.leveling.message, 'x'.repeat(2000))
 })
 
 test('repeated exclusions are stored once and count once', async () => {
   await save({ excludedChannelIds: [...ids(25), '1000'], excludedRoleIds: ['1', '2', '1'] })
-  assert.deepEqual(stored.leveling.excludedChannelIds, ids(25))
-  assert.deepEqual(stored.leveling.excludedRoleIds, ['1', '2'])
+  assert.deepEqual(fakes.stored.leveling.excludedChannelIds, ids(25))
+  assert.deepEqual(fakes.stored.leveling.excludedRoleIds, ['1', '2'])
 })
 
 test('only known leveling fields, and only the level and role of a reward, are stored', async () => {
   const reward = { level: 5, roleId: '1', _id: 'x', admin: true, $set: { a: 1 } }
   const { status } = await save({ rewards: [reward], level: 5, 'xpMin.$gt': 1 })
   assert.equal(status, 200)
-  assert.deepEqual(stored.leveling, { rewards: [{ level: 5, roleId: '1' }] })
+  assert.deepEqual(fakes.stored.leveling, { rewards: [{ level: 5, roleId: '1' }] })
 })
 
 test('reward roles the bot cannot give out are refused, before the rank of the user is checked', async () => {
@@ -236,21 +188,21 @@ test('reward roles the bot cannot give out are refused, before the rank of the u
 test('reward roles at or above the highest role of the user are refused, except for the owner', async () => {
   const leveling = { rewards: [{ level: 5, roleId: '6' }] }
   assert.deepEqual(await refusal(leveling), [400, TOO_HIGH])
-  discord[`Bot bot-token /guilds/${GUILD}`].owner_id = 'admin'
+  fakes.discord[`Bot bot-token /guilds/${GUILD}`].owner_id = 'admin'
   assert.equal((await save(leveling)).status, 200)
 })
 
 test('excluded roles may be above the bot and the user', async () => {
   await save({ excludedRoleIds: ['11', '4', '999'] })
-  assert.deepEqual(stored.leveling.excludedRoleIds, ['11', '4', '999'])
+  assert.deepEqual(fakes.stored.leveling.excludedRoleIds, ['11', '4', '999'])
 })
 
 test('rewards that did not change are not checked again, even if their role was deleted', async () => {
   const kept = { level: 5, roleId: '999' }
-  stored.leveling = { rewards: [kept] }
+  fakes.stored.leveling = { rewards: [kept] }
   const added = [{ level: 10, roleId: '1' }, kept]
   assert.equal((await save({ rewards: added })).status, 200)
-  assert.deepEqual(stored.leveling.rewards, added)
+  assert.deepEqual(fakes.stored.leveling.rewards, added)
   assert.deepEqual(await refusal({ rewards: [kept, { level: 20, roleId: '11' }] }), [
     400,
     CANNOT_GIVE,
@@ -258,12 +210,12 @@ test('rewards that did not change are not checked again, even if their role was 
 })
 
 test('a role above the user cannot be moved to a level that is easier to reach', async () => {
-  stored.leveling = { rewards: [{ level: 50, roleId: '6' }] }
+  fakes.stored.leveling = { rewards: [{ level: 50, roleId: '6' }] }
   assert.deepEqual(await refusal({ rewards: [{ level: 1, roleId: '6' }] }), [400, TOO_HIGH])
 })
 
 test('new reward roles are refused while Discord cannot confirm them', async () => {
-  delete discord[`Bot bot-token /guilds/${GUILD}`]
+  delete fakes.discord[`Bot bot-token /guilds/${GUILD}`]
   assert.equal((await refusal({ rewards: [{ level: 5, roleId: '1' }] }))[0], 502)
   assert.equal((await save({ cooldownSeconds: 5 })).status, 200)
 })
@@ -276,14 +228,14 @@ test('other sections are saved whatever is stored for leveling', async () => {
     xpMax: 20,
     rewards: [{ level: 5, roleId: '999' }],
   }
-  stored.leveling = structuredClone(leveling)
+  fakes.stored.leveling = structuredClone(leveling)
   const body = { prefix: '?', welcome: { message: 'Hi' } }
   assert.equal((await saveSettings(body)).status, 200)
   assert.equal((await save({}, body)).status, 200)
-  assert.deepEqual(stored.leveling, leveling)
+  assert.deepEqual(fakes.stored.leveling, leveling)
   assert.equal((await save({ cooldownSeconds: 5 }, { prefix: '!!' })).status, 200)
-  assert.deepEqual(stored.leveling, { ...leveling, cooldownSeconds: 5 })
-  assert.deepEqual([stored.prefix, stored.welcome.message], ['!!', 'Hi'])
+  assert.deepEqual(fakes.stored.leveling, { ...leveling, cooldownSeconds: 5 })
+  assert.deepEqual([fakes.stored.prefix, fakes.stored.welcome.message], ['!!', 'Hi'])
 })
 
 test('a bad autorole or leveling value stops the whole save', async () => {
@@ -292,9 +244,9 @@ test('a bad autorole or leveling value stops the whole save', async () => {
 })
 
 test('users who cannot manage the server are refused', async () => {
-  discord['Bearer token /users/@me/guilds'][0].permissions = '0'
+  fakes.discord['Bearer token /users/@me/guilds'][0].permissions = '0'
   assert.equal((await refusal({ enabled: true }))[0], 403)
-  discord['Bearer token /users/@me/guilds'] = []
+  fakes.discord['Bearer token /users/@me/guilds'] = []
   assert.equal((await refusal({ enabled: true }))[0], 404)
 })
 

@@ -464,7 +464,7 @@
  * Comprehensive guild configuration interface for DestroyerBot
  * Manages welcome messages, logging, and other per-guild settings
  */
-import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
+import { ref, onBeforeUnmount, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
@@ -581,11 +581,7 @@ const settings = ref({
 })
 
 // Browsers name some timezones differently, so the stored name can be missing from their list
-const timezones = computed(() =>
-  [
-    ...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', settings.value.birthday.timezone]),
-  ].sort()
-)
+const timezones = ref([])
 
 // A copy of the settings from when they were last loaded or saved, or null before that
 let savedSettings = null
@@ -594,6 +590,8 @@ const applySettings = loaded => {
   settings.value = { ...settings.value, ...loaded }
   // structuredClone does not accept Vue's reactive objects
   savedSettings = JSON.parse(JSON.stringify(settings.value))
+  const { timezone } = savedSettings.birthday
+  timezones.value = [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', timezone])].sort()
 }
 
 const roleMenus = ref(null)

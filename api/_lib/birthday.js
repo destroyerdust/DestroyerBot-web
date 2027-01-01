@@ -4,10 +4,12 @@
  */
 
 import { checkAddedRoles } from './autorole.js';
+import { callDiscord } from './discord.js';
 import { loadGuildSettings } from './guildSettings.js';
 import { isId, isObject, isWholeNumber } from './leveling.js';
 
 const NOT_VALID = 'The birthday settings are not valid.';
+const UNKNOWN_CHANNEL = 10003;
 
 /** Whether a timezone has a name that Node knows. Must match utils/birthdayDates.js in the bot. */
 function isKnownTimezone(name) {
@@ -16,6 +18,15 @@ function isKnownTimezone(name) {
     return /^[a-z]/i.test(name);
   } catch {
     return false;
+  }
+}
+
+/** Whether the server has a channel. True when Discord can't tell, so an outage never blocks a save. */
+async function hasChannel(guildId, channelId) {
+  try {
+    return (await callDiscord('GET', `/channels/${channelId}`)).guild_id === guildId;
+  } catch (error) {
+    return error.code !== UNKNOWN_CHANNEL;
   }
 }
 
@@ -42,7 +53,8 @@ const RULES = {
 
 /**
  * Checks birthday changes before they are saved. Only fields that were sent are checked, and only a
- * new role is checked with Discord, so stored values never block a save.
+ * new role, and the channel when it is needed, are checked with Discord, so stored values never
+ * block a save.
  *
  * @param {string} token - Discord OAuth access token
  * @param {string} guildId - Discord guild (server) ID
@@ -62,8 +74,9 @@ export async function checkBirthday(token, guildId, changes) {
 
   const { birthday: current } = await loadGuildSettings(guildId);
   const next = { ...current, ...changes };
-  const mayLackChannel = changes.enabled !== undefined || changes.channelId !== undefined;
-  if (mayLackChannel && next.enabled && !next.channelId) {
+  const needsChannel =
+    next.enabled && (changes.enabled !== undefined || changes.channelId !== undefined);
+  if (needsChannel && !(next.channelId && (await hasChannel(guildId, next.channelId)))) {
     return refuse('Pick a channel before turning this on.');
   }
 

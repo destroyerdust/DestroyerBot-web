@@ -65,8 +65,9 @@
         <strong>Birthdays.</strong> If you save your birthday, or a server manager saves it for you,
         we store it with your user ID and your privacy choices, separately for each server. The
         birth year is optional. The bot posts your birthday in the server, and shows your age only
-        if you turn that on. If the server gives a birthday role, we store your user ID until the
-        role is removed.
+        if you turn that on. Other members can look up the date with <code>/birthday show</code> and
+        <code>/birthday upcoming</code>, unless you hide it with <code>/birthday privacy</code>. If
+        the server gives a birthday role, we store your user ID until the role is removed.
       </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
