@@ -95,6 +95,19 @@ test('a completed login sets Secure cookies, uses up the state and stays on this
   for (const cookie of cookies) assert.match(cookie, /; Secure/)
 })
 
+for (const [name, query] of [
+  ['was cancelled', { error: 'access_denied', error_description: 'The resource owner denied it' }],
+  ['failed at Discord', { error: EVIL, error_description: EVIL, state: EVIL }],
+]) {
+  test(`a login that ${name} returns to the site without repeating the address`, async () => {
+    const response = await request(discordCallback, { query })
+    assert.equal(response.location, '/?login=failed')
+    assert.equal(response.body, undefined)
+    assert.deepEqual(setCookies(response), [])
+    assert.equal(fetch.mock.callCount(), 0)
+  })
+}
+
 test('logout stays on this site and clears Secure cookies', async () => {
   const response = await request(logout, { headers: { origin: EVIL, referer: `${EVIL}/` } })
   assert.equal(response.location, '/')

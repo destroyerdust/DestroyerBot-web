@@ -34,6 +34,9 @@
           </a>
           <a href="#commands" class="btn btn-lg btn-secondary">Browse commands</a>
         </div>
+        <p v-if="$route.query.login === 'failed'" role="alert" class="mt-4 text-sm text-negative">
+          Your login wasn't completed. You can try again.
+        </p>
       </div>
 
       <ModLogPreview class="animate-rise [animation-delay:60ms]" />
