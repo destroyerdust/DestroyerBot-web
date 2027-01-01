@@ -5,7 +5,7 @@
  */
 
 import { getGuildRoles } from './autorole.js';
-import { callDiscord } from './discord.js';
+import { ANNOUNCEMENT, TEXT, callDiscord } from './discord.js';
 import { isId, isObject, isWholeNumber } from './leveling.js';
 import { UserError } from './userError.js';
 
@@ -68,11 +68,14 @@ function checkFields({ prize, description, durationMinutes, winnerCount, channel
   if (!isId(channelId)) throw new UserError('Pick a channel for the giveaway.');
 }
 
-/** Whether a channel is a text channel of the server, so nobody can post in another server. */
+/**
+ * Whether a channel is a text or announcement channel of the server, so nobody can post in another
+ * server.
+ */
 async function isTextChannel(guildId, channelId) {
   try {
     const channel = await callDiscord('GET', `/channels/${channelId}`);
-    return channel.guild_id === guildId && channel.type === 0;
+    return channel.guild_id === guildId && [TEXT, ANNOUNCEMENT].includes(channel.type);
   } catch (error) {
     if ([UNKNOWN_CHANNEL, MISSING_ACCESS].includes(error.code)) return false;
     throw error;

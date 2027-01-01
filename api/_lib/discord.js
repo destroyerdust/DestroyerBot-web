@@ -225,16 +225,20 @@ export async function getManageableGuild(token, guildId) {
   return { guild };
 }
 
+// Discord's channel types
+export const TEXT = 0;
+export const ANNOUNCEMENT = 5;
+
 /**
  * Fetches guild channels with MongoDB caching and fallback handling.
  * Implements a 5-minute cache TTL. Falls back to stale cache if rate limited.
- * Filters and returns only text channels (type 0).
+ * Returns only text and announcement channels.
  *
  * @async
  * @param {string} guildId - Discord guild (server) ID
  * @param {string} botToken - Discord bot token for API authentication (without 'Bot' prefix)
  * @returns {Promise<Object>} Result object containing channels and optional warnings
- * @returns {Array<Object>} returns.channels - Array of text channel objects {id, name, position}
+ * @returns {Array<Object>} returns.channels - Array of {id, name, position, isAnnouncement}
  * @returns {boolean} [returns.fromCache] - Whether data was served from cache
  * @returns {string} [returns.warning] - Warning message if bot token missing or rate limited
  *
@@ -300,13 +304,13 @@ export async function getCachedGuildChannels(guildId, botToken) {
 
     const channels = await channelsResponse.json();
 
-    // Filter for text channels only (type 0 = GUILD_TEXT)
     const textChannels = channels
-      .filter(channel => channel.type === 0)
+      .filter(({ type }) => type === TEXT || type === ANNOUNCEMENT)
       .map(channel => ({
         id: channel.id,
         name: channel.name,
-        position: channel.position
+        position: channel.position,
+        isAnnouncement: channel.type === ANNOUNCEMENT
       }))
       .sort((a, b) => a.position - b.position);
 

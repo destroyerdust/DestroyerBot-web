@@ -281,7 +281,7 @@ const PENDING_TEXT = {
  * @typedef {Object} Props
  * @property {string} guildId - Server ID
  * @property {Role[]} roles - All roles of the server, as in RoleSelector. Empty while they are not loaded
- * @property {Channel[]} channels - Text channels, as in ChannelSelector
+ * @property {Channel[]} channels - Text and announcement channels, as in ChannelSelector
  * @property {string} [roleWarning] - Why roles can't be picked
  * @property {string} [channelWarning] - Why channels can't be picked
  */
