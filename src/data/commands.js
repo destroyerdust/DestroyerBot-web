@@ -131,6 +131,20 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
+    command: '/giveaway start <prize> <duration>',
+    description:
+      'Post a giveaway with an Enter button. The bot picks random winners when time runs out. Requires Manage Server permission or a host role.',
+    example: '/giveaway start Steam key 2d 6h',
+  },
+  {
+    category: 'moderation',
+    command: '/giveaway-settings host-role <action> <role>',
+    description:
+      'Choose which roles can run giveaways, and whether winners also get a direct message. Requires Manage Server permission.',
+    example: '/giveaway-settings host-role add @Events',
+  },
+  {
+    category: 'moderation',
     command: '/setcommandrole <command> <role>',
     description:
       'Assign a role to a command for permission control. Requires Manage Server permission. Part of the role-based permission system.',

@@ -1,6 +1,6 @@
 <template>
   <LegalPage title="Privacy policy">
-    <p>Effective <time datetime="2026-12-31">December 31, 2026</time></p>
+    <p>Effective <time datetime="2027-01-01">January 1, 2027</time></p>
 
     <p>
       This policy explains what the DestroyerBot Discord bot and this website do with your data.
@@ -69,6 +69,13 @@
         <code>/birthday upcoming</code>, unless you hide it with <code>/birthday privacy</code>. If
         the server gives a birthday role, we store your user ID until the role is removed.
       </li>
+      <li>
+        <strong>Giveaways.</strong> If a server runs a giveaway, we store it with the user ID of its
+        host. If you enter, we store your user ID and when you entered, until you leave the giveaway
+        or it is deleted. If you win, we also store your user ID with the giveaway. The bot names
+        the winners in the server, and can send them a direct message. The number of entries is
+        public, but we do not show who entered.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -97,6 +104,9 @@
       <li>
         Birthdays are deleted when you use <code>/birthday remove</code>, when a server manager
         removes them, or 30 days after you or the bot leave the server.
+      </li>
+      <li>
+        Giveaways, their entries and their winners are deleted 30 days after the giveaway ends.
       </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>
