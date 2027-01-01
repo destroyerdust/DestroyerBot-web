@@ -268,6 +268,99 @@
           </div>
         </SettingCard>
 
+        <SettingCard title="Birthdays" description="Congratulate members on their birthday">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Post birthdays</span>
+            <ToggleSwitch v-model="settings.birthday.enabled" aria-label="Post birthdays" />
+          </div>
+          <p class="text-xs text-faint">
+            Members save their own date with
+            <code class="font-mono text-soft">/birthday set</code> in Discord
+          </p>
+          <ChannelSelector
+            v-model="settings.birthday.channelId"
+            :channels="channels"
+            label="Channel for birthday posts"
+            :warning="channelWarning"
+          />
+          <div class="space-y-2">
+            <label for="birthday-message" class="block text-sm text-soft">Birthday message</label>
+            <textarea
+              id="birthday-message"
+              v-model="settings.birthday.message"
+              placeholder="Happy birthday {users}!"
+              maxlength="1000"
+              required
+              class="field"
+              rows="3"
+              aria-describedby="birthday-message-help"
+            ></textarea>
+            <p id="birthday-message-help" class="text-xs text-faint">
+              Fills in <code v-pre class="font-mono text-soft">{users}</code> and
+              <code v-pre class="font-mono text-soft">{guild}</code>. Birthdays on the same day
+              share one post
+            </p>
+          </div>
+          <div class="space-y-2">
+            <p id="birthday-preview" class="text-sm text-soft">Preview</p>
+            <p
+              role="group"
+              aria-labelledby="birthday-preview"
+              class="rounded-lg border border-line bg-card p-4 text-sm wrap-anywhere whitespace-pre-wrap"
+            >
+              {{ previewBirthday(settings.birthday, guild.name) }}
+            </p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
+            <div class="space-y-2">
+              <label for="birthday-hour" class="block text-sm text-soft">Time</label>
+              <select
+                id="birthday-hour"
+                v-model="settings.birthday.hour"
+                class="field"
+                aria-describedby="birthday-time-help"
+              >
+                <option v-for="(_, hour) in 24" :key="hour" :value="hour">
+                  {{ String(hour).padStart(2, '0') }}:00
+                </option>
+              </select>
+            </div>
+            <div class="space-y-2">
+              <label for="birthday-timezone" class="block text-sm text-soft">Timezone</label>
+              <select
+                id="birthday-timezone"
+                v-model="settings.birthday.timezone"
+                class="field"
+                aria-describedby="birthday-time-help"
+              >
+                <option v-for="name in timezones" :key="name" :value="name">{{ name }}</option>
+              </select>
+            </div>
+          </div>
+          <p id="birthday-time-help" class="text-xs text-faint">
+            If this time has already passed when you turn birthdays on, today's birthdays are posted
+            right away
+          </p>
+          <p v-if="roleWarning" class="flex items-start gap-2 text-sm text-accent">
+            <AppIcon name="warning" class="mt-0.5" />
+            {{ roleWarning }}
+          </p>
+          <RoleSelector
+            :model-value="settings.birthday.roleId ? [settings.birthday.roleId] : []"
+            :roles="roles"
+            :max="1"
+            label="Role for 24 hours"
+            @update:model-value="([roleId = null]) => (settings.birthday.roleId = roleId)"
+          />
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-sm">Show the age of members who allow it</span>
+            <ToggleSwitch
+              v-model="settings.birthday.showAge"
+              aria-label="Show the age of members who allow it"
+            />
+          </div>
+        </SettingCard>
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -375,6 +468,7 @@ import { ref, onBeforeUnmount, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
+import { previewBirthday } from '@/utils/birthdayPreview.js'
 import { changedFields } from '@/utils/changedFields.js'
 import AppHeader from '@/components/ui/AppHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -429,6 +523,7 @@ const loggingOut = ref(false)
  * @property {number} autorole.delayMinutes - Minutes before members get their roles
  * @property {boolean} autorole.restoreEnabled - Whether returning members get their old roles
  * @property {Object} leveling - XP, levels and reward roles. models/GuildSettings.js describes each field
+ * @property {Object} birthday - Birthday posts and role. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -474,7 +569,19 @@ const settings = ref({
     rewardMode: 'keepAll',
     maxLevel: 500,
   },
+  birthday: {
+    enabled: false,
+    channelId: null,
+    message: '',
+    hour: 9,
+    timezone: 'America/New_York',
+    roleId: null,
+    showAge: true,
+  },
 })
+
+// Browsers name some timezones differently, so the stored name can be missing from their list
+const timezones = ref([])
 
 // A copy of the settings from when they were last loaded or saved, or null before that
 let savedSettings = null
@@ -483,6 +590,8 @@ const applySettings = loaded => {
   settings.value = { ...settings.value, ...loaded }
   // structuredClone does not accept Vue's reactive objects
   savedSettings = JSON.parse(JSON.stringify(settings.value))
+  const { timezone } = savedSettings.birthday
+  timezones.value = [...new Set([...Intl.supportedValuesOf('timeZone'), 'UTC', timezone])].sort()
 }
 
 const roleMenus = ref(null)
@@ -578,6 +687,7 @@ const saveSettings = async () => {
   if (autorole.restoreEnabled === savedSettings.autorole.restoreEnabled)
     delete autorole.restoreEnabled
   const leveling = changedFields(savedSettings.leveling, settings.value.leveling)
+  const birthday = changedFields(savedSettings.birthday, settings.value.birthday)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -586,7 +696,7 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole, leveling }),
+      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday }),
     })
 
     if (response.ok) {

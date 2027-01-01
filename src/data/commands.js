@@ -54,6 +54,13 @@ export const COMMAND_LIST = [
     example: '/leaderboard',
   },
   {
+    category: 'utility',
+    command: '/birthday set <month> <day> [year]',
+    description:
+      'Save your birthday, and the bot congratulates you on the day. You choose whether others see your age.',
+    example: '/birthday set June 15',
+  },
+  {
     category: 'gaming',
     command: '/rio character <name> realm <realm>',
     description:
@@ -114,6 +121,13 @@ export const COMMAND_LIST = [
     description:
       "Add, remove or set a member's XP or levels, or reset one member or the whole server. Requires Manage Server permission.",
     example: '/xp add @username 500',
+  },
+  {
+    category: 'moderation',
+    command: '/birthday-admin toggle <enabled>',
+    description:
+      'Post the birthdays of members. Set the channel, message, time and an optional role for 24 hours. Requires Manage Server permission.',
+    example: '/birthday-admin toggle true',
   },
   {
     category: 'moderation',

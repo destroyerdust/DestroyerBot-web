@@ -61,6 +61,14 @@
         store each menu with the user ID of the admin who created it. We do not save who picks a
         role in our database.
       </li>
+      <li>
+        <strong>Birthdays.</strong> If you save your birthday, or a server manager saves it for you,
+        we store it with your user ID and your privacy choices, separately for each server. The
+        birth year is optional. The bot posts your birthday in the server, and shows your age only
+        if you turn that on. Other members can look up the date with <code>/birthday show</code> and
+        <code>/birthday upcoming</code>, unless you hide it with <code>/birthday privacy</code>. If
+        the server gives a birthday role, we store your user ID until the role is removed.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -85,6 +93,10 @@
       <li>
         Role menus are deleted when an admin deletes them, or 30 days after the bot leaves the
         server.
+      </li>
+      <li>
+        Birthdays are deleted when you use <code>/birthday remove</code>, when a server manager
+        removes them, or 30 days after you or the bot leave the server.
       </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>

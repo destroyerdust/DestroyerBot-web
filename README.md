@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -61,6 +61,7 @@ DestroyerBot-web/
 │   ├── _lib/                      # Shared utilities (not deployed as functions)
 │   │   ├── auth.js                # Authentication helpers
 │   │   ├── autorole.js            # Guild roles and autorole checks
+│   │   ├── birthday.js            # Birthday settings checks
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection
 │   │   ├── discord.js             # Discord API helpers
@@ -126,6 +127,7 @@ DestroyerBot-web/
 │   │
 │   ├── utils/                     # Utility functions and constants
 │   │   ├── animations.js          # Centralized animation timing constants
+│   │   ├── birthdayPreview.js     # Sample birthday post
 │   │   ├── callApi.js             # Calls the dashboard endpoints
 │   │   └── changedFields.js       # Settings that changed since the page loaded
 │   │
