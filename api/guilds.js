@@ -15,6 +15,8 @@ import { changeMember, listMembers } from './_guilds/leaderboard.js';
 import { changeGiveaway, listGiveaways } from './_guilds/giveaways.js';
 import { listStreamers } from './_guilds/live.js';
 import { getPanel, postPanel } from './_guilds/ticketPanel.js';
+import { changeTicket, getTickets } from './_guilds/tickets.js';
+import { ticketStaff } from './_lib/ticketAccess.js';
 
 const TICKETS_UNAVAILABLE = 'Tickets are unavailable right now. Try again later.';
 
@@ -42,6 +44,12 @@ export default createGuildRouter({
   },
   '/:guildId/ticket-panel': {
     methods: { GET: getPanel, POST: postPanel },
+    outage: TICKETS_UNAVAILABLE,
+  },
+  // The only page for people who can't manage the server
+  '/:guildId/tickets': {
+    methods: { GET: getTickets, POST: changeTicket },
+    access: ticketStaff,
     outage: TICKETS_UNAVAILABLE,
   },
 });

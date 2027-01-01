@@ -24,6 +24,8 @@ const ROUTES = [
   ['GET', '/100/live'],
   ['GET', '/100/ticket-panel'],
   ['POST', '/100/ticket-panel'],
+  ['GET', '/100/tickets'],
+  ['POST', '/100/tickets'],
 ]
 
 let discordStatus
@@ -89,6 +91,7 @@ test('every route reports a database that is down', async () => {
     '/100/giveaways': 'Giveaways are unavailable right now. Try again later.',
     '/100/live': 'Live alerts are unavailable right now. Try again later.',
     '/100/ticket-panel': 'Tickets are unavailable right now. Try again later.',
+    '/100/tickets': 'Tickets are unavailable right now. Try again later.',
   }
   for (const [method, path] of ROUTES) {
     const response = await requestGuilds(method, path, { cookies, body: {} })
@@ -100,8 +103,10 @@ test('every route reports a database that is down', async () => {
 })
 
 test("every route passes on Discord's refusal to list the servers of the user", async () => {
+  // The ticket inbox asks for roles instead. test/ticketApi.test.js covers that
+  const routes = ROUTES.filter(([, path]) => path !== '/100/tickets')
   for (discordStatus of [401, 429, 500]) {
-    for (const [method, path] of ROUTES) {
+    for (const [method, path] of routes) {
       const response = await requestGuilds(method, path, { cookies, body: {} })
       const expected = { status: discordStatus, body: { error: 'Failed to fetch guilds' } }
       assert.deepEqual(response, expected, `${method} ${path}`)

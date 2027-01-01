@@ -60,10 +60,7 @@ function readType(type, storedTypes) {
 
 function readTypes(types, storedTypes) {
   requireValid(Array.isArray(types));
-  requireValid(
-    types.length <= MAX_TYPES,
-    'You can have up to 10 ticket types. Remove one first.'
-  );
+  requireValid(types.length <= MAX_TYPES, 'You can have up to 10 ticket types. Remove one first.');
   const checked = types.map(type => readType(type, storedTypes));
   requireValid(new Set(checked.map(({ id }) => id)).size === checked.length);
   return checked;
@@ -109,10 +106,7 @@ export async function checkTickets(token, guildId, changes) {
   const { panelChannelId = null, transcriptChannelId = null } = changes;
   const { maxOpenPerMember = 1, autoCloseDays = 0 } = changes;
   requireValid(isIdOrNull(panelChannelId) && isIdOrNull(transcriptChannelId));
-  requireValid(
-    isWholeNumber(maxOpenPerMember, 1, 5),
-    'Members can have from 1 to 5 open tickets.'
-  );
+  requireValid(isWholeNumber(maxOpenPerMember, 1, 5), 'Members can have from 1 to 5 open tickets.');
   requireValid(
     isWholeNumber(autoCloseDays, 0, 30),
     'The days before a ticket closes must be a whole number from 0 to 30.'
@@ -146,7 +140,8 @@ export async function checkTickets(token, guildId, changes) {
     await checkWithDiscord(token, guildId, checked.types, current.types);
   }
 
-  const isNew = id => id !== null && ![current.panelChannelId, current.transcriptChannelId].includes(id);
+  const isNew = id =>
+    id !== null && ![current.panelChannelId, current.transcriptChannelId].includes(id);
   const added = [...new Set([panelChannelId, transcriptChannelId])].filter(isNew);
   if (panelChannelId !== null) {
     requireValid((checked.types ?? current.types).length > 0, ADD_A_TYPE);
