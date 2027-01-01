@@ -361,30 +361,7 @@
           </div>
         </SettingCard>
 
-        <SettingCard title="Giveaway settings" description="Who can run giveaways in Discord">
-          <p v-if="roleWarning" class="flex items-start gap-2 text-sm text-accent">
-            <AppIcon name="warning" class="mt-0.5" />
-            {{ roleWarning }}
-          </p>
-          <RoleSelector
-            v-model="settings.giveaway.hostRoleIds"
-            :roles="roles"
-            any
-            :max="25"
-            label="Roles that can run giveaways"
-          />
-          <p class="text-xs text-faint">
-            These roles can use <code class="font-mono text-soft">/giveaway</code> in Discord, but
-            not this page. Members with Manage Server can use both
-          </p>
-          <div class="flex items-center justify-between gap-4">
-            <span class="text-sm">Also send winners a direct message</span>
-            <ToggleSwitch
-              v-model="settings.giveaway.dmWinners"
-              aria-label="Also send winners a direct message"
-            />
-          </div>
-        </SettingCard>
+        <GiveawaySettings v-model="settings.giveaway" :roles="roles" :role-warning="roleWarning" />
 
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
@@ -513,6 +490,7 @@ import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
 import Giveaways from '@/components/ui/Giveaways.vue'
+import GiveawaySettings from '@/components/ui/GiveawaySettings.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 

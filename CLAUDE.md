@@ -156,6 +156,8 @@ All serverless functions are in `/api`:
 Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
 - `autorole.js` - Reads guild roles and checks autorole changes with the same rules as the bot
+- `botRequest.js` - Asks the bot to change a document, and tells the page whether it is done. Use it for everything that the bot does for the dashboard
+- `checks.js` - Small checks for values from the dashboard, such as IDs and whole numbers
 - `birthday.js` - Checks birthday settings with the same rules as the bot. Members' birthdays are personal data that only the bot reads, so don't add them here
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
@@ -186,6 +188,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `RoleSelector.vue` - Picks up to 5 Discord roles, or up to 25 roles or channels that earn no XP
 - `RewardSelector.vue` - Links levels to the roles they give
 - `RoleMenus.vue` - Lists, edits, posts and deletes role menus. Has its own save button, so it goes outside the settings form
+- `GiveawaySettings.vue` - Giveaway card of the settings form. A section with more than a few fields gets a component like this, so that `GuildSettingsView.vue` stays readable
 - `Giveaways.vue` - Lists, starts, ends, cancels and rerolls giveaways. Works on its own like `RoleMenus.vue`, and asks the server again every few seconds while the bot has work to do
 - `GuildHeader.vue` - Server name and tabs, shared by the pages of a server
 - `MemberXpForm.vue` - Form to change the XP or level of one member
@@ -208,6 +211,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 ### Composables (`/src/composables`)
 - `useAuth.js` - Authentication state, login URL and logout
 - `useNotification.js` - Notification system for user feedback
+- `usePolling.js` - Loads something again after a while, as long as the page is in view
 - `useDebounce.js` - Debounce utility for search inputs
 - `useCountUp.js` - Counter animation effects
 - `useScrollReveal.js` - Scroll-triggered reveal animations
@@ -219,6 +223,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
 - `giveawayPolling.js` - Decides when the list of giveaways loads again
+- `keepFocus.js` - Keeps the keyboard focus when a list changes
 
 ### Data (`/src/data`)
 - `commands.js` - Bot command showcase data

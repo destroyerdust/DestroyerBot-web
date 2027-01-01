@@ -2,9 +2,9 @@
  * @module api/_guilds/leaderboard
  */
 
+import { isId, isObject, isWholeNumber } from '../_lib/checks.js';
 import { getMember, searchMembers } from '../_lib/discord.js';
 import { loadGuildSettings } from '../_lib/guildSettings.js';
-import { isId, isObject, isWholeNumber } from '../_lib/leveling.js';
 import { MAX_LEVEL, MAX_XP, levelOf } from '../_lib/levels.js';
 import { changeXp, getPage, getXp, resetXp } from '../_lib/memberLevels.js';
 import { UserError } from '../_lib/userError.js';

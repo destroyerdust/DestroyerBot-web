@@ -10,6 +10,7 @@ import mongoose from 'mongoose';
 
 const requestSchema = new mongoose.Schema(
   {
+    id: { type: String, required: true },
     action: { type: String, enum: ['start', 'end', 'cancel', 'reroll'], required: true },
     // The winner to replace in a reroll. null replaces all of them
     userId: { type: String, default: null },

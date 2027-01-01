@@ -5,10 +5,16 @@
 import mongoose from 'mongoose';
 import Giveaway from '../../models/Giveaway.js';
 import GiveawayEntry from '../../models/GiveawayEntry.js';
-import ScheduledJob from '../../models/ScheduledJob.js';
+import {
+  createRequest,
+  describeRequest,
+  sendRequest,
+  stillWorking,
+  wakeBot,
+} from '../_lib/botRequest.js';
+import { isId } from '../_lib/checks.js';
 import { getMember } from '../_lib/discord.js';
 import { checkStart } from '../_lib/giveaway.js';
-import { isId } from '../_lib/leveling.js';
 import { UserError } from '../_lib/userError.js';
 
 const OPEN = ['starting', 'active'];
@@ -16,13 +22,9 @@ const MAX_OPEN = 10;
 const MAX_FINISHED = 25;
 const MINUTE = 60_000;
 const KEEP_AFTER_END = 30 * 24 * 60 * MINUTE;
-// A request that is older got lost, so another one may replace it
-const REQUEST_TIMEOUT = 5 * MINUTE;
 
 const giveawayNotFound = () => new UserError("That giveaway doesn't exist.", 404);
 const notAWinner = () => new UserError("That member isn't a current winner of this giveaway.");
-
-const oldestPending = () => new Date(Date.now() - REQUEST_TIMEOUT);
 
 /** Filters on the guild too, so an admin can't reach the giveaways of another server. */
 function giveawayFilter(guildId, id) {
@@ -31,14 +33,11 @@ function giveawayFilter(guildId, id) {
   return { _id: id, guildId };
 }
 
-/** Has the bot read `request` of a giveaway. */
-const wakeBot = (guildId, giveawayId) =>
-  ScheduledJob.create({
-    type: 'giveaway-request',
-    guildId,
-    runAt: new Date(),
-    data: { giveawayId: String(giveawayId) },
-  });
+const jobFor = (guildId, giveawayId) => ({
+  type: 'giveaway-request',
+  guildId,
+  data: { giveawayId },
+});
 
 async function explainRefusal(filter, action, userId) {
   const giveaway = await Giveaway.findOne(filter).lean();
@@ -55,40 +54,26 @@ async function explainRefusal(filter, action, userId) {
   } else if (!OPEN.includes(status)) {
     return new UserError('This giveaway has ended.', 409);
   }
-  return new UserError('Still working on the last change. Try again in a moment.', 409);
+  return stillWorking();
 }
 
 /**
- * Leaves a change for the bot. One update checks and stores it, so two requests can't both pass.
+ * Asks the bot to change a giveaway.
  *
  * @param {string} guildId - Discord guild (server) ID
  * @param {string} id - Giveaway ID from the body
  * @param {string} action - 'end', 'cancel' or 'reroll'
  * @param {string|null} [userId] - The winner to replace
  */
-async function sendRequest(guildId, id, action, userId = null) {
+async function askBot(guildId, id, action, userId = null) {
   const filter = giveawayFilter(guildId, id);
-  const request = { action, userId, requestedAt: new Date() };
-  const stored = await Giveaway.findOneAndUpdate(
-    {
-      ...filter,
-      status: action === 'reroll' ? 'ended' : 'active',
-      ...(userId && { winnerIds: userId }),
-      $or: [{ request: null }, { 'request.requestedAt': { $lt: oldestPending() } }],
-    },
-    { $set: { request, problem: null } }
-  );
-  if (!stored) throw await explainRefusal(filter, action, userId);
-
-  try {
-    await wakeBot(guildId, id);
-  } catch (error) {
-    await Giveaway.updateOne(
-      { ...filter, 'request.requestedAt': request.requestedAt },
-      { $set: { request: null } }
-    );
-    throw error;
-  }
+  const wanted = {
+    ...filter,
+    status: action === 'reroll' ? 'ended' : 'active',
+    ...(userId && { winnerIds: userId }),
+  };
+  const isStored = await sendRequest(Giveaway, wanted, { action, userId }, jobFor(guildId, id));
+  if (!isStored) throw await explainRefusal(filter, action, userId);
 }
 
 const ACTIONS = {
@@ -97,7 +82,7 @@ const ACTIONS = {
     const giveaway = await Giveaway.create({
       ...fields,
       guildId,
-      request: { action: 'start', requestedAt: new Date() },
+      request: createRequest({ action: 'start' }),
       deleteAt: new Date(fields.endsAt.getTime() + KEEP_AFTER_END),
     });
     try {
@@ -105,20 +90,20 @@ const ACTIONS = {
       if ((await Giveaway.countDocuments({ guildId, status: { $in: OPEN } })) > MAX_OPEN) {
         throw new UserError('This server already has 10 active giveaways. End one first.');
       }
-      await wakeBot(guildId, giveaway.id);
+      await wakeBot(jobFor(guildId, giveaway.id));
     } catch (error) {
       await Giveaway.deleteOne({ _id: giveaway.id, status: 'starting' });
       throw error;
     }
   },
 
-  end: ({ guildId, body }) => sendRequest(guildId, body.id, 'end'),
+  end: ({ guildId, body }) => askBot(guildId, body.id, 'end'),
 
-  cancel: ({ guildId, body }) => sendRequest(guildId, body.id, 'cancel'),
+  cancel: ({ guildId, body }) => askBot(guildId, body.id, 'cancel'),
 
   async reroll({ guildId, body: { id, userId = null } }) {
     if (userId !== null && !isId(userId)) throw notAWinner();
-    await sendRequest(guildId, id, 'reroll', userId);
+    await askBot(guildId, id, 'reroll', userId);
   },
 };
 
@@ -202,29 +187,24 @@ export async function listGiveaways(req, { guildId }) {
     ),
   ]);
 
-  const toResponse = giveaway => {
-    const isLate = giveaway.request?.requestedAt < oldestPending();
-    return {
-      id: String(giveaway._id),
-      prize: giveaway.prize,
-      description: giveaway.description,
-      channelId: giveaway.channelId,
-      messageId: giveaway.messageId,
-      hostId: giveaway.hostId,
-      winnerCount: giveaway.winnerCount,
-      requiredRoleId: giveaway.requiredRoleId,
-      minAccountDays: giveaway.minAccountDays,
-      minServerDays: giveaway.minServerDays,
-      endsAt: giveaway.endsAt,
-      endedAt: giveaway.endedAt,
-      status: giveaway.status,
-      entryCount: counts.get(String(giveaway._id)) ?? 0,
-      winners: giveaway.winnerIds.map(id => ({ id, name: nameOf(id) })),
-      pendingAction: isLate ? null : (giveaway.request?.action ?? null),
-      isLate,
-      problem: isLate ? 'The bot has not done this yet. It may be offline.' : giveaway.problem,
-    };
-  };
+  const toResponse = giveaway => ({
+    id: String(giveaway._id),
+    prize: giveaway.prize,
+    description: giveaway.description,
+    channelId: giveaway.channelId,
+    messageId: giveaway.messageId,
+    hostId: giveaway.hostId,
+    winnerCount: giveaway.winnerCount,
+    requiredRoleId: giveaway.requiredRoleId,
+    minAccountDays: giveaway.minAccountDays,
+    minServerDays: giveaway.minServerDays,
+    endsAt: giveaway.endsAt,
+    endedAt: giveaway.endedAt,
+    status: giveaway.status,
+    entryCount: counts.get(String(giveaway._id)) ?? 0,
+    winners: giveaway.winnerIds.map(id => ({ id, name: nameOf(id) })),
+    ...describeRequest(giveaway),
+  });
   return { giveaways: giveaways.map(toResponse), hasMoreNames: hasMore };
 }
 

@@ -5,8 +5,8 @@
  */
 
 import { getGuildRoles } from './autorole.js';
+import { checkFields, isBoolean, isId, isObject, isWholeNumber } from './checks.js';
 import { ANNOUNCEMENT, TEXT, callDiscord } from './discord.js';
-import { isId, isObject, isWholeNumber } from './leveling.js';
 import { UserError } from './userError.js';
 
 const MAX_HOST_ROLES = 25;
@@ -17,33 +17,33 @@ const MAX_DAYS = 3650;
 const UNKNOWN_CHANNEL = 10003;
 const MISSING_ACCESS = 50001;
 
+const RULES = {
+  hostRoleIds: [
+    [value => Array.isArray(value) && value.every(isId), NOT_VALID],
+    [
+      value => new Set(value).size <= MAX_HOST_ROLES,
+      'You can have up to 25 host roles. Remove one first.',
+    ],
+  ],
+  dmWinners: [[isBoolean, NOT_VALID]],
+};
+
 /**
  * Checks giveaway settings before they are saved. Only fields that were sent are checked.
  *
- * @param {Object} [changes] - The giveaway fields sent by the dashboard
- * @returns {{status: number, error: string}|null} The error response to send, or null
+ * @param {Object} changes - The giveaway fields sent by the dashboard
+ * @returns {Object} The changes to save
+ * @throws {UserError} When a change is not allowed
  */
 export function checkGiveaway(changes) {
-  if (changes === undefined) return null;
-  const refuse = error => ({ status: 400, error });
-  if (!isObject(changes)) return refuse(NOT_VALID);
-
-  const { hostRoleIds = [], dmWinners = false } = changes;
-  if (
-    !Array.isArray(hostRoleIds) ||
-    !hostRoleIds.every(isId) ||
-    typeof dmWinners !== 'boolean'
-  ) {
-    return refuse(NOT_VALID);
-  }
-  if (new Set(hostRoleIds).size > MAX_HOST_ROLES) {
-    return refuse('You can have up to 25 host roles. Remove one first.');
-  }
-  return null;
+  if (!isObject(changes)) throw new UserError(NOT_VALID);
+  checkFields(RULES, changes);
+  return changes;
 }
 
-function checkFields({ prize, description, durationMinutes, winnerCount, channelId, ...rules }) {
-  const { requiredRoleId, minAccountDays, minServerDays } = rules;
+function checkNewGiveaway(giveaway) {
+  const { prize, description, durationMinutes, winnerCount, channelId } = giveaway;
+  const { requiredRoleId, minAccountDays, minServerDays } = giveaway;
   if (
     typeof prize !== 'string' ||
     typeof description !== 'string' ||
@@ -94,7 +94,7 @@ async function isTextChannel(guildId, channelId) {
  */
 export async function checkStart(token, guildId, giveaway) {
   if (!isObject(giveaway)) throw new UserError('The giveaway is not valid.');
-  checkFields(giveaway);
+  checkNewGiveaway(giveaway);
   const { prize, description, durationMinutes, winnerCount, channelId } = giveaway;
   const { requiredRoleId, minAccountDays, minServerDays } = giveaway;
 
