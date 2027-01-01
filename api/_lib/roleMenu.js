@@ -18,7 +18,7 @@ const MISSING_PERMISSIONS = 50013;
 const INVALID_FORM = 50035;
 
 export const LIMIT_REACHED = "You've reached the limit of 25.";
-const BAD_EMOJI = "I can't use that emoji. Pick a standard one or one from this server.";
+export const BAD_EMOJI = "I can't use that emoji. Pick a standard one or one from this server.";
 
 function toDiscordEmoji(emoji) {
   const [, animated, name, id] = emoji.match(CUSTOM_EMOJI) ?? [];
@@ -66,18 +66,20 @@ const isMenuRole = role =>
   typeof role.label === 'string' &&
   (role.emoji === null || typeof role.emoji === 'string');
 
-function canUseEmoji(emoji, emojiIds) {
+/** Whether an emoji is a standard one, or one of the server. */
+export function canUseEmoji(emoji, emojiIds) {
   const customId = emoji.match(CUSTOM_EMOJI)?.[3];
   if (customId) return emojiIds.includes(customId);
   // Some keyboards leave out U+FE0F, which asks for the colored version
   return STANDARD_EMOJI.test(emoji) || STANDARD_EMOJI.test(`${emoji}\uFE0F`);
 }
 
-async function loadGuild(token, guildId) {
+/** Loads the roles and emoji of a server as in getGuildRoles, or explains that Discord is down. */
+export async function loadGuild(token, guildId) {
   try {
     return await getGuildRoles(token, guildId);
   } catch (error) {
-    console.error('Error checking the roles of a menu:', error);
+    console.error('Error loading the roles of a server:', error);
     throw new UserError('Could not check the roles with Discord. Try again later.', 502);
   }
 }

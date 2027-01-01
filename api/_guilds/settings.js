@@ -9,7 +9,11 @@ import { checkBirthday } from '../_lib/birthday.js';
 import { checkGiveaway } from '../_lib/giveaway.js';
 import { checkLeveling } from '../_lib/leveling.js';
 import { checkLive } from '../_lib/live.js';
+import { checkTickets } from '../_lib/tickets.js';
 import { UserError } from '../_lib/userError.js';
+import { requestPanel } from './ticketPanel.js';
+
+const PANEL_FIELDS = ['types', 'panelChannelId', 'panelTitle', 'panelDescription'];
 
 /**
  * POST /api/guilds/:guildId/settings saves the settings in the body and leaves the others alone.
@@ -55,6 +59,16 @@ import { UserError } from '../_lib/userError.js';
  *   - onEnd: 'edit'|'delete'
  *   - streamers: { platform: 'twitch'|'kick'|'youtube', name: string, channelId, message, roleId }[] -
  *     Up to 25. name is a name or link. null in the last three uses the setting above
+ * - tickets: object, only the fields that changed
+ *   - types: { id?: string, name: string, description, emoji, staffRoleIds: string[] }[] - Up to 10,
+ *     with up to 10 staff roles each. A new type has no id
+ *   - savedTypes: the types that the page loaded. Needed with types
+ *   - panelChannelId: string|null - Where members open tickets. Needs a type
+ *   - panelTitle: string - Up to 100 characters
+ *   - panelDescription: string - Up to 2000 characters
+ *   - transcriptChannelId: string|null
+ *   - maxOpenPerMember: number - 1 to 5
+ *   - autoCloseDays: number - 0 to 30, where 0 turns it off
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -63,8 +77,9 @@ import { UserError } from '../_lib/userError.js';
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole, leveling, birthday, giveaway or live alert setting is not
- * allowed, 502 Discord could not confirm newly added roles
+ * Error Responses: 400 an autorole, leveling, birthday, giveaway, live alert or ticket setting is
+ * not allowed, 409 someone else changed the ticket types, 502 Discord could not confirm newly added
+ * roles
  */
 export async function saveSettings(req, { token, guildId }) {
   await connectToDatabase();
@@ -79,5 +94,13 @@ export async function saveSettings(req, { token, guildId }) {
 
   const live = await checkLive(token, guildId, req.body?.live);
 
-  return { success: true, settings: await saveGuildSettings(guildId, { ...req.body, live }) };
+  const tickets = await checkTickets(token, guildId, req.body?.tickets);
+
+  const settings = await saveGuildSettings(guildId, { ...req.body, live, tickets });
+  const { panelChannelId, panelMessageId } = settings.tickets;
+  const hasPanel = panelChannelId !== null || panelMessageId !== null;
+  if (hasPanel && PANEL_FIELDS.some(field => tickets?.[field] !== undefined)) {
+    await requestPanel(guildId);
+  }
+  return { success: true, settings };
 }

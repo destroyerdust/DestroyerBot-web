@@ -14,6 +14,9 @@ import { changeMenu, listMenus } from './_guilds/rolemenus.js';
 import { changeMember, listMembers } from './_guilds/leaderboard.js';
 import { changeGiveaway, listGiveaways } from './_guilds/giveaways.js';
 import { listStreamers } from './_guilds/live.js';
+import { getPanel, postPanel } from './_guilds/ticketPanel.js';
+
+const TICKETS_UNAVAILABLE = 'Tickets are unavailable right now. Try again later.';
 
 export default createGuildRouter({
   '/': { methods: { GET: listGuilds }, access: loginOnly },
@@ -36,5 +39,9 @@ export default createGuildRouter({
   '/:guildId/live': {
     methods: { GET: listStreamers },
     outage: 'Live alerts are unavailable right now. Try again later.',
+  },
+  '/:guildId/ticket-panel': {
+    methods: { GET: getPanel, POST: postPanel },
+    outage: TICKETS_UNAVAILABLE,
   },
 });

@@ -51,6 +51,13 @@ const EDITABLE_FIELDS = [
   'live.roleId',
   'live.onEnd',
   'live.streamers',
+  'tickets.types',
+  'tickets.panelChannelId',
+  'tickets.panelTitle',
+  'tickets.panelDescription',
+  'tickets.transcriptChannelId',
+  'tickets.maxOpenPerMember',
+  'tickets.autoCloseDays',
 ];
 
 /**
@@ -76,7 +83,8 @@ export async function loadGuildSettings(guildId) {
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
  * Autorole changes must pass checkAutorole first, leveling changes checkLeveling, birthday
- * changes checkBirthday, giveaway changes checkGiveaway and live alert changes checkLive.
+ * changes checkBirthday, giveaway changes checkGiveaway, live alert changes checkLive and ticket
+ * changes checkTickets.
  * Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *
