@@ -1,3 +1,6 @@
+/** Writes a ticket number like the bot, such as "#0042" */
+export const formatNumber = number => `#${String(number).padStart(4, '0')}`
+
 /**
  * Puts a fresh load of the last messages together with the ones on screen
  * @param {{messages: {id: string}[], hasOlder: boolean}|null} shown - What is on screen, the oldest first

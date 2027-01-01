@@ -79,7 +79,7 @@
               >
                 <span class="block truncate font-medium">{{ ticket.subject }}</span>
                 <span class="block truncate text-xs text-soft">
-                  #{{ ticket.number }}, {{ ticket.typeName }}, {{ ticket.openerName }}
+                  {{ formatNumber(ticket.number) }}, {{ ticket.typeName }}, {{ ticket.openerName }}
                 </span>
                 <span class="block text-xs wrap-anywhere text-soft">
                   <template v-if="ticket.status === 'closed'"
@@ -162,6 +162,7 @@ import { callApi } from '@/utils/callApi.js'
 import { formatTime } from '@/utils/formatTime.js'
 import { keepFocus } from '@/utils/keepFocus.js'
 import { ticketDrafts } from '@/utils/ticketDrafts.js'
+import { formatNumber } from '@/utils/ticketMessages.js'
 import AppHeader from '@/components/ui/AppHeader.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import GuildHeader from '@/components/ui/GuildHeader.vue'

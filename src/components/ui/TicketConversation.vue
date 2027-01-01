@@ -15,7 +15,8 @@
     <template v-if="ticket">
       <div class="space-y-1 text-sm text-soft">
         <p class="wrap-anywhere">
-          #{{ ticket.number }}, {{ ticket.typeName }}, opened by {{ ticket.openerName }},
+          {{ formatNumber(ticket.number) }}, {{ ticket.typeName }}, opened by
+          {{ ticket.openerName }},
           <a
             :href="`https://discord.com/channels/${guildId}/${ticket.threadId}`"
             target="_blank"
@@ -198,7 +199,7 @@ import { callApi } from '@/utils/callApi.js'
 import { formatTime } from '@/utils/formatTime.js'
 import { keepFocus } from '@/utils/keepFocus.js'
 import { ticketDrafts } from '@/utils/ticketDrafts.js'
-import { mergeMessages } from '@/utils/ticketMessages.js'
+import { formatNumber, mergeMessages } from '@/utils/ticketMessages.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import TicketMessage from '@/components/ui/TicketMessage.vue'
 import TicketPeople from '@/components/ui/TicketPeople.vue'
