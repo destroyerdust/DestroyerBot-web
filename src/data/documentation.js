@@ -255,6 +255,46 @@ export const COMMAND_DOCUMENTATION = [
     permissions: 'Manage Server permission',
   },
 
+  // Management: Birthdays
+  {
+    name: 'birthday',
+    category: 'management',
+    subcategory: 'Birthdays',
+    description: 'Save your birthday, and see when others have theirs',
+    parameters: [
+      { name: 'set', description: 'Save your birthday. The year is optional' },
+      { name: 'remove', description: 'Delete your birthday' },
+      { name: 'show', description: 'Show a birthday (default yours)' },
+      { name: 'upcoming', description: 'List the next 10 birthdays' },
+      { name: 'privacy', description: 'Show your age, or hide from show and upcoming' },
+    ],
+    examples: ['/birthday set June 15', '/birthday show @username', '/birthday upcoming'],
+  },
+  {
+    name: 'birthday-admin',
+    category: 'management',
+    subcategory: 'Birthdays',
+    description: 'Choose how the bot celebrates birthdays',
+    parameters: [
+      { name: 'status', description: 'Show every setting and any problems' },
+      { name: 'toggle', description: 'Turn birthday posts on or off' },
+      { name: 'channel', description: 'Choose where posts go' },
+      { name: 'message', description: 'Set the text. Fills in {users} and {guild}' },
+      { name: 'time', description: 'Set the hour, 0 to 23, and the timezone' },
+      { name: 'role', description: 'Give a role for 24 hours, or leave it empty to turn this off' },
+      { name: 'show-age', description: 'Allow or block ages in this server' },
+      { name: 'set', description: "Set a member's birthday" },
+      { name: 'remove', description: "Delete a member's birthday" },
+      { name: 'test', description: 'Send a sample post that pings nobody' },
+    ],
+    examples: [
+      '/birthday-admin channel #birthdays',
+      '/birthday-admin toggle true',
+      '/birthday-admin time 9 America/New_York',
+    ],
+    permissions: 'Manage Server permission',
+  },
+
   // Management: Command access
   {
     name: 'permission',
