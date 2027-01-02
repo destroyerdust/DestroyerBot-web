@@ -104,6 +104,27 @@ test('a request without a token is rejected', async () => {
   assert.equal((await listGuilds({ sessionId: 'victim' })).status, 401)
 })
 
+test('a login that Discord no longer accepts is rejected by every guild endpoint', async () => {
+  const token = 'victim-token'
+  const requests = [
+    ['GET', ''],
+    ['GET', `/${VICTIM_GUILD}`],
+    ['GET', `/${VICTIM_GUILD}/channels`],
+    ['GET', `/${VICTIM_GUILD}/roles`],
+    ['POST', `/${VICTIM_GUILD}/settings`],
+    ['GET', `/${VICTIM_GUILD}/rolemenus`],
+    ['GET', `/${VICTIM_GUILD}/leaderboard`],
+  ]
+  assert.equal((await listGuilds({ token })).status, 200)
+
+  const now = Date.now()
+  mock.method(Date, 'now', () => now + 6 * 60 * 1000) // The server list is cached for 5 minutes
+  mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 401 }))
+  for (const [method, path] of requests) {
+    assert.equal((await request(method, path, { token, body: {} })).status, 401, `${method} ${path}`)
+  }
+})
+
 test('every guild endpoint requires Manage Server or Administrator', async () => {
   for (const [name, method, resource, allowed = 200] of [
     ['details', 'GET', ''],

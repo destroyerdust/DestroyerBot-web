@@ -41,6 +41,7 @@ dotenv.config({ path: '.env.local' });
  * - All cookies expire after 7 days
  *
  * Error Responses:
+ * - Redirect to /?login=failed: Discord sent an error, such as a cancelled login
  * - 400: Missing authorization code, state mismatch or token exchange failed
  * - 500: Server configuration error (missing environment variables)
  *
@@ -65,7 +66,10 @@ dotenv.config({ path: '.env.local' });
  * // discord_token=abc123token... (HTTP-only)
  */
 async function handler(req, res) {
-  const { code, state } = req.query;
+  const { code, state, error } = req.query;
+
+  // Discord's reason is not passed on, because anyone can put text in this address
+  if (error && !code) return res.redirect('/?login=failed');
 
   if (!code) {
     return res.status(400).json({ error: 'No code provided' });
