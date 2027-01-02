@@ -295,6 +295,44 @@ export const COMMAND_DOCUMENTATION = [
     permissions: 'Manage Server permission',
   },
 
+  // Management: Giveaways
+  {
+    name: 'giveaway',
+    category: 'management',
+    subcategory: 'Giveaways',
+    description: 'Run giveaways that members enter with a button',
+    parameters: [
+      {
+        name: 'start',
+        description:
+          'Post a giveaway for 1 minute to 60 days, with up to 20 winners and entry rules',
+      },
+      { name: 'end', description: 'End a giveaway now and pick winners' },
+      { name: 'cancel', description: 'End a giveaway with no winners' },
+      { name: 'reroll', description: 'Replace one winner, or all of them' },
+      { name: 'list', description: 'List active giveaways with links and end times' },
+    ],
+    examples: [
+      '/giveaway start Steam key 2d 6h',
+      '/giveaway end Steam key',
+      '/giveaway reroll Steam key @username',
+    ],
+    permissions: 'Manage Server permission or a host role',
+  },
+  {
+    name: 'giveaway-settings',
+    category: 'management',
+    subcategory: 'Giveaways',
+    description: 'Choose who can run giveaways and how winners hear about it',
+    parameters: [
+      { name: 'status', description: 'Show every setting' },
+      { name: 'host-role', description: 'Add or remove a role that can run giveaways' },
+      { name: 'dm-winners', description: 'Turn direct messages to winners on or off' },
+    ],
+    examples: ['/giveaway-settings host-role add @Events', '/giveaway-settings dm-winners true'],
+    permissions: 'Manage Server permission',
+  },
+
   // Management: Command access
   {
     name: 'permission',

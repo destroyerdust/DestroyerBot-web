@@ -3,11 +3,20 @@
  */
 
 import { connectToDatabase } from '../_lib/db.js';
-import { saveGuildSettings } from '../_lib/guildSettings.js';
+import { loadGuildSettings, saveGuildSettings } from '../_lib/guildSettings.js';
 import { checkAutorole } from '../_lib/autorole.js';
 import { checkBirthday } from '../_lib/birthday.js';
+import { checkGiveaway } from '../_lib/giveaway.js';
 import { checkLeveling } from '../_lib/leveling.js';
-import { UserError } from '../_lib/userError.js';
+
+// Each one gets the changes and the stored settings of its section, and who asks. It returns the
+// changes to save, or throws a UserError
+const CHECKS = {
+  autorole: checkAutorole,
+  leveling: checkLeveling,
+  birthday: checkBirthday,
+  giveaway: checkGiveaway,
+};
 
 /**
  * POST /api/guilds/:guildId/settings saves the settings in the body and leaves the others alone.
@@ -42,6 +51,9 @@ import { UserError } from '../_lib/userError.js';
  *   - timezone: string - A name such as 'America/New_York'
  *   - roleId: string|null
  *   - showAge: boolean
+ * - giveaway: object, only the fields that changed
+ *   - hostRoleIds: string[] - Up to 25
+ *   - dmWinners: boolean
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -50,18 +62,19 @@ import { UserError } from '../_lib/userError.js';
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole, leveling or birthday setting is not allowed, 502 Discord could
- * not confirm newly added roles
+ * Error Responses: 400 an autorole, leveling, birthday or giveaway setting is not allowed, 502
+ * Discord could not confirm newly added roles
  */
-export async function saveSettings(req, { token, guildId }) {
+export async function saveSettings(req, access) {
+  const { guildId } = access;
   await connectToDatabase();
 
-  const problem =
-    (await checkAutorole(token, guildId, req.body?.autorole)) ??
-    (await checkLeveling(token, guildId, req.body?.leveling)) ??
-    (await checkBirthday(token, guildId, req.body?.birthday));
+  const changes = { ...req.body };
+  const stored = await loadGuildSettings(guildId);
+  for (const [section, check] of Object.entries(CHECKS)) {
+    if (changes[section] === undefined) continue;
+    changes[section] = await check(changes[section], stored[section], access);
+  }
 
-  if (problem) throw new UserError(problem.error, problem.status);
-
-  return { success: true, settings: await saveGuildSettings(guildId, req.body) };
+  return { success: true, settings: await saveGuildSettings(guildId, changes) };
 }

@@ -361,6 +361,8 @@
           </div>
         </SettingCard>
 
+        <GiveawaySettings v-model="settings.giveaway" :roles="roles" :role-warning="roleWarning" />
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -454,6 +456,16 @@
         :role-warning="roleWarning"
         :channel-warning="channelWarning"
       />
+
+      <Giveaways
+        v-if="!loading && !error"
+        ref="giveaways"
+        :guild-id="guildId"
+        :roles="roles"
+        :channels="allChannels"
+        :role-warning="roleWarning"
+        :channel-warning="channelWarning"
+      />
     </main>
   </div>
 </template>
@@ -464,7 +476,7 @@
  * Comprehensive guild configuration interface for DestroyerBot
  * Manages welcome messages, logging, and other per-guild settings
  */
-import { ref, onBeforeUnmount, onMounted } from 'vue'
+import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth.js'
 import { useNotification } from '@/composables/useNotification.js'
@@ -477,6 +489,8 @@ import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
+import Giveaways from '@/components/ui/Giveaways.vue'
+import GiveawaySettings from '@/components/ui/GiveawaySettings.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
 
@@ -524,6 +538,7 @@ const loggingOut = ref(false)
  * @property {boolean} autorole.restoreEnabled - Whether returning members get their old roles
  * @property {Object} leveling - XP, levels and reward roles. models/GuildSettings.js describes each field
  * @property {Object} birthday - Birthday posts and role. models/GuildSettings.js describes each field
+ * @property {Object} giveaway - Who runs giveaways and how winners hear. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -578,6 +593,10 @@ const settings = ref({
     roleId: null,
     showAge: true,
   },
+  giveaway: {
+    hostRoleIds: [],
+    dmWinners: false,
+  },
 })
 
 // Browsers name some timezones differently, so the stored name can be missing from their list
@@ -595,9 +614,10 @@ const applySettings = loaded => {
 }
 
 const roleMenus = ref(null)
+const giveaways = ref(null)
 
 const hasUnsavedChanges = () =>
-  Boolean(roleMenus.value?.isDirty) ||
+  Boolean(roleMenus.value?.isDirty || giveaways.value?.isDirty) ||
   (savedSettings !== null && Object.keys(changedFields(savedSettings, settings.value)).length > 0)
 
 onBeforeRouteLeave(() => !hasUnsavedChanges() || confirm('Discard your unsaved changes?'))
@@ -608,7 +628,9 @@ const warnBeforeUnload = event => {
 }
 
 // Channel selection state
-const channels = ref([])
+const allChannels = ref([])
+// The bot uses announcement channels only for giveaways
+const channels = computed(() => allChannels.value.filter(channel => !channel.isAnnouncement))
 const channelWarning = ref('')
 
 // Role selection state
@@ -647,7 +669,7 @@ const fetchGuildChannels = async () => {
 
     if (response.ok) {
       const data = await response.json()
-      channels.value = data.channels
+      allChannels.value = data.channels
       if (data.warning) {
         channelWarning.value = data.warning
         console.warn('Channel fetch warning:', data.warning)
@@ -688,6 +710,7 @@ const saveSettings = async () => {
     delete autorole.restoreEnabled
   const leveling = changedFields(savedSettings.leveling, settings.value.leveling)
   const birthday = changedFields(savedSettings.birthday, settings.value.birthday)
+  const giveaway = changedFields(savedSettings.giveaway, settings.value.giveaway)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -696,7 +719,7 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday }),
+      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway }),
     })
 
     if (response.ok) {

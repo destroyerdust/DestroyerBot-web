@@ -43,6 +43,8 @@ const EDITABLE_FIELDS = [
   'birthday.timezone',
   'birthday.roleId',
   'birthday.showAge',
+  'giveaway.hostRoleIds',
+  'giveaway.dmWinners',
 ];
 
 /**
@@ -67,8 +69,7 @@ export async function loadGuildSettings(guildId) {
 
 /**
  * Saves the editable fields present in `body` one by one, so fields only the bot knows are kept.
- * Autorole changes must pass checkAutorole first, leveling changes checkLeveling and birthday
- * changes checkBirthday.
+ * The changes must pass the checks in api/_guilds/settings.js first.
  * Turning restoring off deletes the saved roles.
  * `logs.enabled: false` clears the log channel, which is what stops the bot from logging.
  *
@@ -88,6 +89,7 @@ export async function saveGuildSettings(guildId, body) {
     'autorole.botRoleIds',
     'leveling.excludedChannelIds',
     'leveling.excludedRoleIds',
+    'giveaway.hostRoleIds',
   ]) {
     if (update[path]) update[path] = [...new Set(update[path])];
   }

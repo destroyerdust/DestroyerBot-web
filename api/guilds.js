@@ -12,6 +12,7 @@ import { listRoles } from './_guilds/roles.js';
 import { saveSettings } from './_guilds/settings.js';
 import { changeMenu, listMenus } from './_guilds/rolemenus.js';
 import { changeMember, listMembers } from './_guilds/leaderboard.js';
+import { changeGiveaway, listGiveaways } from './_guilds/giveaways.js';
 
 export default createGuildRouter({
   '/': { methods: { GET: listGuilds }, access: loginOnly },
@@ -26,5 +27,9 @@ export default createGuildRouter({
   '/:guildId/leaderboard': {
     methods: { GET: listMembers, POST: changeMember },
     outage: 'Leveling is unavailable right now. Try again later.',
+  },
+  '/:guildId/giveaways': {
+    methods: { GET: listGiveaways, POST: changeGiveaway },
+    outage: 'Giveaways are unavailable right now. Try again later.',
   },
 });

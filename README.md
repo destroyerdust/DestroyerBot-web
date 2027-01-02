@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/giveaway`, `/giveaway-settings`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -65,6 +65,7 @@ DestroyerBot-web/
 │   │   ├── cors.js                # CORS configuration
 │   │   ├── db.js                  # Database connection
 │   │   ├── discord.js             # Discord API helpers
+│   │   ├── giveaway.js            # Giveaway and giveaway settings checks
 │   │   ├── leveling.js            # Leveling checks
 │   │   ├── levels.js              # Level totals and XP change rules
 │   │   ├── memberLevels.js        # Reads and changes member XP
@@ -80,6 +81,7 @@ DestroyerBot-web/
 │   │   ├── list.js                # List user guilds
 │   │   ├── details.js             # Get guild details & settings
 │   │   ├── channels.js            # Get guild channels
+│   │   ├── giveaways.js           # List giveaways and ask the bot to change them
 │   │   ├── leaderboard.js         # List and find members, change their XP
 │   │   ├── roles.js               # Get guild roles
 │   │   ├── rolemenus.js           # List, save, post and delete role menus
@@ -105,6 +107,7 @@ DestroyerBot-web/
 │   │       ├── RoleSelector.vue   # Discord role selector
 │   │       ├── RewardSelector.vue # Level and role list for leveling rewards
 │   │       ├── RoleMenus.vue      # Role menu list and editor
+│   │       ├── Giveaways.vue      # Giveaway list and form
 │   │       ├── GuildHeader.vue    # Server name and tabs
 │   │       ├── MemberXpForm.vue   # Form to change XP or levels
 │   │       ├── SettingCard.vue    # Settings card container

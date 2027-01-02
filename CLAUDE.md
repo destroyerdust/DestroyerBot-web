@@ -100,7 +100,7 @@ npm run format:check   # Check formatting without changes
 npm test               # Run the API tests (no network needed)
 ```
 
-The leaderboard tests and one database test are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
+The leaderboard tests, the giveaway API tests and one database test are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
 
 ### Testing Local Production Build with Serverless Functions
 
@@ -146,6 +146,8 @@ All serverless functions are in `/api`:
 - `POST /api/guilds/[guildId]/rolemenus` - Create, save, post, move or delete a role menu, chosen by `action` in the body
 - `GET /api/guilds/[guildId]/leaderboard` - List members by XP with `?page=`, or find members with `?search=`
 - `POST /api/guilds/[guildId]/leaderboard` - Change or reset the XP of one member, chosen by `action` in the body
+- `GET /api/guilds/[guildId]/giveaways` - List open giveaways and the last 25 that finished
+- `POST /api/guilds/[guildId]/giveaways` - Ask the bot to start, end, cancel or reroll a giveaway, chosen by `action` in the body
 
 ### Utility
 - `GET /api/health` - Health check endpoint
@@ -154,10 +156,13 @@ All serverless functions are in `/api`:
 Vercel deploys every file under `/api` as a function, except in folders that start with `_`. The Hobby plan allows 12, so keep shared code here.
 - `auth.js` - Authentication helpers and session management
 - `autorole.js` - Reads guild roles and checks autorole changes with the same rules as the bot
+- `botRequest.js` - Asks the bot to change a document, and tells the page whether it is done. Use it for everything that the bot does for the dashboard
+- `checks.js` - Small checks for values from the dashboard, such as IDs and whole numbers
 - `birthday.js` - Checks birthday settings with the same rules as the bot. Members' birthdays are personal data that only the bot reads, so don't add them here
 - `cors.js` - CORS configuration for serverless functions
 - `db.js` - MongoDB connection with serverless caching
 - `discord.js` - Discord API interaction helpers
+- `giveaway.js` - Checks new giveaways and giveaway settings with the same rules as the bot
 - `guildSettings.js` - Loads and saves guild settings in the collection shared with the bot
 - `leveling.js` - Checks leveling changes with the same rules as the bot
 - `levels.js` - Level totals and the rules for changing XP and levels. They must match the bot's
@@ -183,6 +188,8 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `RoleSelector.vue` - Picks up to 5 Discord roles, or up to 25 roles or channels that earn no XP
 - `RewardSelector.vue` - Links levels to the roles they give
 - `RoleMenus.vue` - Lists, edits, posts and deletes role menus. Has its own save button, so it goes outside the settings form
+- `GiveawaySettings.vue` - Giveaway card of the settings form. A section with more than a few fields gets a component like this, so that `GuildSettingsView.vue` stays readable
+- `Giveaways.vue` - Lists, starts, ends, cancels and rerolls giveaways. Works on its own like `RoleMenus.vue`, and asks the server again every few seconds while the bot has work to do
 - `GuildHeader.vue` - Server name and tabs, shared by the pages of a server
 - `MemberXpForm.vue` - Form to change the XP or level of one member
 - `SettingCard.vue` - Settings section with title, description and controls
@@ -204,6 +211,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 ### Composables (`/src/composables`)
 - `useAuth.js` - Authentication state, login URL and logout
 - `useNotification.js` - Notification system for user feedback
+- `usePolling.js` - Loads something again after a while, as long as the page is in view
 - `useDebounce.js` - Debounce utility for search inputs
 - `useCountUp.js` - Counter animation effects
 - `useScrollReveal.js` - Scroll-triggered reveal animations
@@ -214,6 +222,8 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `birthdayPreview.js` - Writes a sample birthday post. Must fill in the message like the bot's `buildPost`
 - `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
+- `giveawayPolling.js` - Decides when the list of giveaways loads again
+- `keepFocus.js` - Keeps the keyboard focus when a list changes
 
 ### Data (`/src/data`)
 - `commands.js` - Bot command showcase data
@@ -245,7 +255,9 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### MongoDB Schema
 
-Mongoose schemas are in `/models`: `GuildSettings.js`, `MemberLevel.js`, `RoleMenu.js`, `SavedMemberRoles.js`, `ScheduledJob.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. The same goes for `MemberLevel.js` and `ScheduledJob.js`. After an XP change, the dashboard stores a `leveling-rewards` job, and the bot updates the member's reward roles. Read them before you change stored fields.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `MemberLevel.js`, `RoleMenu.js`, `Giveaway.js`, `GiveawayEntry.js`, `SavedMemberRoles.js`, `ScheduledJob.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. The same goes for `MemberLevel.js` and `ScheduledJob.js`. After an XP change, the dashboard stores a `leveling-rewards` job, and the bot updates the member's reward roles. Read them before you change stored fields.
+
+The fields of `Giveaway.js` and `GiveawayEntry.js` are also the same as in the bot, which creates their indexes. Only the bot posts giveaways, picks winners and changes `status` after `starting`. The dashboard stores what it wants in `request` with one atomic update, and then a `giveaway-request` job that makes the bot read it. The bot clears `request` when it is done, and writes a refusal in `problem`. A new request is refused while another is pending, but replaces one that is older than 5 minutes.
 
 ## Common Development Tasks
 

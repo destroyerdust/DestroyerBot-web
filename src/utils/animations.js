@@ -68,6 +68,17 @@ export const DEBOUNCE_DELAY = {
 }
 
 /**
+ * How long to wait before asking again whether the bot is done. It looks for work every 5 seconds
+ */
+export const POLL_DELAY = 3000
+
+/** How long to wait while the bot seems to be offline */
+export const POLL_OFFLINE_DELAY = 60_000
+
+/** The longest wait before asking again. A browser runs timers of more than 24 days at once */
+export const POLL_MAX_DELAY = 60 * 60_000
+
+/**
  * Dropdown and modal timing
  */
 export const DROPDOWN_TIMING = {

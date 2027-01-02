@@ -1,5 +1,5 @@
 /**
- * Work for the bot, which checks for due jobs every 30 seconds and deletes them when they are done.
+ * Work for the bot, which checks for due jobs every 5 seconds and deletes them when they are done.
  * Keep the fields and the index the same as in the bot's models/ScheduledJob.js.
  * @module models/ScheduledJob
  */
