@@ -10,7 +10,8 @@ const MAX_ROLES = 5;
 const MAX_DELAY_MINUTES = 7 * 24 * 60;
 const MANAGE_ROLES_OR_ADMINISTRATOR = 0x10000000n | 0x8n;
 
-const getFromDiscord = (path, authorization) =>
+/** Asks Discord as the user or as the bot. Errors have the HTTP `status`. */
+export const getFromDiscord = (path, authorization) =>
   retryWhenLimited(async () => {
     logDiscordAPICall(path);
     const response = await fetch(`https://discord.com/api/v10${path}`, {
@@ -20,7 +21,7 @@ const getFromDiscord = (path, authorization) =>
     if (response.ok) return response.json();
     const { retry_after: retryAfter } = await response.json().catch(() => ({}));
     const error = new Error(`Discord answered ${response.status} for ${path}`);
-    throw Object.assign(error, { retryAfter });
+    throw Object.assign(error, { status: response.status, retryAfter });
   });
 
 /** Discord puts the role with the lower ID first when two positions are equal. */

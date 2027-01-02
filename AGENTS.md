@@ -59,6 +59,8 @@ Vue Router configuration in `src/router/index.js` defines five routes:
 - `/` - Home page (public)
 - `/dashboard` - User dashboard (requires authentication)
 - `/guild/:id` - Guild settings page (requires authentication)
+- `/guild/:id/leaderboard` - Leaderboard of a guild (requires authentication)
+- `/guild/:id/tickets` - Ticket inbox of a guild (requires authentication). The filters and the open ticket are in the query
 - `/terms` - Terms of service (public)
 - `/privacy` - Privacy policy (public)
 
@@ -100,7 +102,7 @@ npm run format:check   # Check formatting without changes
 npm test               # Run the API tests (no network needed)
 ```
 
-The leaderboard tests, the giveaway and live alert API tests and one database test are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
+The leaderboard tests, the giveaway, live alert and ticket API tests and one database test are skipped unless `TEST_MONGO_URI` points to a throwaway MongoDB. CI provides one. They delete the database they use, so never point it at a real one.
 
 ### Testing Local Production Build with Serverless Functions
 
@@ -149,6 +151,12 @@ All serverless functions are in `/api`:
 - `GET /api/guilds/[guildId]/giveaways` - List open giveaways and the last 25 that finished
 - `POST /api/guilds/[guildId]/giveaways` - Ask the bot to start, end, cancel or reroll a giveaway, chosen by `action` in the body
 - `GET /api/guilds/[guildId]/live` - List the followed streamers with what the bot knows about them
+- `GET /api/guilds/[guildId]/ticket-panel` - Tell whether the message that opens tickets is posted
+- `POST /api/guilds/[guildId]/ticket-panel` - Ask the bot to post that message
+- `GET /api/guilds/[guildId]/tickets` - List tickets, or read one with `?id=`. Also finds the people in it and members to add
+- `POST /api/guilds/[guildId]/tickets` - Reply to a ticket, or ask the bot to claim, unclaim, close or reopen it or to add or remove someone, chosen by `action` in the body
+
+Everything under `[guildId]` needs Manage Server, except `tickets`. Its access rule is `ticketStaff` in `api/_lib/ticketAccess.js`: Manage Server, or a staff role of a ticket type in Discord. Roles are remembered for at most a minute. Put `visibleTickets` into every query for tickets, so that a ticket of another type looks like one that doesn't exist. `GET /api/guilds` marks servers where the user only answers tickets with `access: 'tickets'`.
 
 ### Utility
 - `GET /api/health` - Health check endpoint
@@ -170,6 +178,9 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `live.js` - Checks live alert settings with the same rules as the bot, and turns links into names
 - `memberLevels.js` - The only code that reads or changes member XP. The bot adds XP at the same time, so a change is saved only if the XP is still the same as when it was read
 - `roleMenu.js` - Checks role menus, draws their Discord message and keeps the posts up to date. `renderMenu` and `test/fixtures/roleMenuMessages.json` must match the bot's
+- `ticketAccess.js` - Decides who may see which tickets
+- `ticketMessages.js` - Turns Discord's messages into plain text for the ticket inbox
+- `tickets.js` - Checks ticket settings with the same rules as the bot
 - `userError.js` - Error with a message for the user and the HTTP status to send
 
 ## Frontend Structure
@@ -194,6 +205,12 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `Giveaways.vue` - Lists, starts, ends, cancels and rerolls giveaways. Works on its own like `RoleMenus.vue`, and asks the server again every few seconds while the bot has work to do
 - `LiveSettings.vue` - Live alert card of the settings form
 - `LiveStreamers.vue` - Lists, adds, edits and removes followed streamers. Saved with the settings form. Asks the server again every few seconds while the bot looks up a new one, and once a minute after 6 minutes
+- `TicketSettings.vue` - Ticket card of the settings form
+- `TicketTypes.vue` - Adds, edits and removes ticket types. Saved with the settings form
+- `TicketPanel.vue` - Shows whether the message that opens tickets is posted, and asks the bot to post it
+- `TicketConversation.vue` - One ticket with its messages, a reply box and the actions for staff
+- `TicketMessage.vue` - One message of a ticket. Members write these, so show them as text and never with `v-html`
+- `TicketPeople.vue` - The people in a ticket, and a search to add more
 - `GuildHeader.vue` - Server name and tabs, shared by the pages of a server
 - `MemberXpForm.vue` - Form to change the XP or level of one member
 - `SettingCard.vue` - Settings section with title, description and controls
@@ -209,6 +226,7 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `DashboardView.vue` - Authenticated user dashboard
 - `GuildSettingsView.vue` - Guild configuration page with error handling
 - `GuildLeaderboardView.vue` - Members of a server by XP, with search and editing
+- `GuildTicketsView.vue` - Ticket inbox of a server. The only server page for people without Manage Server
 - `TermsView.vue` - Terms of service
 - `PrivacyView.vue` - Privacy policy. Update it when the bot or website changes what it stores, logs or sends to outside services
 
@@ -226,9 +244,13 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 - `birthdayPreview.js` - Writes a sample birthday post. Must fill in the message like the bot's `buildPost`
 - `callApi.js` - Calls an endpoint and turns failures into messages for the user
 - `changedFields.js` - Finds the settings that changed since the page loaded
+- `formatTime.js` - Writes a date and time in the user's timezone
 - `giveawayPolling.js` - Decides when the list of giveaways loads again
 - `keepFocus.js` - Keeps the keyboard focus when a list changes
 - `streamerNames.js` - Reads a streamer's name or link, for the page and the API. `parseStreamer` and `test/fixtures/streamerNames.json` must match the bot's
+- `ticketDrafts.js` - Replies that were not sent yet
+- `ticketMessages.js` - Adds new messages to the ones on screen
+- `ticketPanelPolling.js` - Decides when the ticket panel loads again
 
 ### Data (`/src/data`)
 - `commands.js` - Bot command showcase data
@@ -260,11 +282,15 @@ Vercel deploys every file under `/api` as a function, except in folders that sta
 
 ### MongoDB Schema
 
-Mongoose schemas are in `/models`: `GuildSettings.js`, `MemberLevel.js`, `RoleMenu.js`, `Giveaway.js`, `GiveawayEntry.js`, `LiveChannel.js`, `SavedMemberRoles.js`, `ScheduledJob.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. The same goes for `MemberLevel.js` and `ScheduledJob.js`. After an XP change, the dashboard stores a `leveling-rewards` job, and the bot updates the member's reward roles. Read them before you change stored fields.
+Mongoose schemas are in `/models`: `GuildSettings.js`, `MemberLevel.js`, `RoleMenu.js`, `Giveaway.js`, `GiveawayEntry.js`, `LiveChannel.js`, `Ticket.js`, `ReplyCount.js`, `SavedMemberRoles.js`, `ScheduledJob.js`, `GuildCache.js` and `ChannelCache.js`. The bot writes `savedmemberroles`, the dashboard only deletes from it. Both edit `rolemenus`, so keep the fields of `RoleMenu.js` the same as in the bot. The same goes for `MemberLevel.js` and `ScheduledJob.js`. After an XP change, the dashboard stores a `leveling-rewards` job, and the bot updates the member's reward roles. Read them before you change stored fields.
 
 The fields of `Giveaway.js` and `GiveawayEntry.js` are also the same as in the bot, which creates their indexes. Only the bot posts giveaways, picks winners and changes `status` after `starting`. The dashboard stores what it wants in `request` with one atomic update, and then a `giveaway-request` job that makes the bot read it. The bot clears `request` when it is done, and writes a refusal in `problem`. A new request is refused while another is pending, but replaces one that is older than 5 minutes.
 
 The fields of `LiveChannel.js` are also the same as in the bot, which is the only one that writes it. Admins' choices are in `live.streamers` of the guild settings. `name` and `platform` there lead to the `LiveChannel` with that name in `names`. Without one, the bot has not looked up the streamer yet. To add a platform, add it to `PLATFORM_LABELS` and the rules in `streamerNames.js`, the `platform` list in `GuildSettings.js` and `URLS` in `api/_guilds/live.js`.
+
+The fields of `Ticket.js` are also the same as in the bot, which creates its indexes. Only the bot opens, claims, closes and reopens tickets and changes who is in them. The dashboard stores what it wants in `request`, with the same rules as for giveaways, and then a `ticket-request` job with `data: { ticketId }`. The bot checks the person's roles again. Two things go straight to Discord: reading messages and sending replies. After a reply the dashboard sets `lastActivityAt`, `waitingOn` and `warnedAt`. Messages are never stored or logged. `ReplyCount.js` is only used here, and counts replies so that a person can send 10 a minute.
+
+Saving ticket types, the panel's channel or its text also stores a `ticket-panel` job. The bot then posts, moves, changes or deletes the message. New types get their `id` on the server. The page sends the types it loaded as `savedTypes`, and saving is refused when someone changed them meanwhile.
 
 ## Common Development Tasks
 
@@ -294,6 +320,7 @@ Available constants:
 - `NOTIFICATION_DURATION` - Notification display times (SHORT, DEFAULT, LONG, PERSISTENT)
 - `DEBOUNCE_DELAY` - Input debounce delays (FAST, DEFAULT, SLOW)
 - `DROPDOWN_TIMING` - Dropdown open/close timing
+- `TICKET_DELAY` - Time between loads of the ticket inbox (CONVERSATION, LIST, SLOW)
 - `COPY_FEEDBACK_DURATION` - Duration for copy feedback messages
 - `ENTRANCE_ANIMATION` - Initial delays for staggered animations
 

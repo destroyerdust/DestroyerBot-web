@@ -81,6 +81,16 @@ export const POLL_MAX_DELAY = 60 * 60_000
 /** How long to ask often about new streamers. The bot looks for YouTube ones every 5 minutes */
 export const POLL_LIMIT = 6 * 60_000
 
+/** How long to wait before loading tickets again, while the page is in view */
+export const TICKET_DELAY = {
+  /** The messages of an open ticket (5 seconds) */
+  CONVERSATION: 5000,
+  /** The list of tickets (15 seconds) */
+  LIST: 15_000,
+  /** Both, after Discord was busy or a load failed (30 seconds) */
+  SLOW: 30_000,
+}
+
 /**
  * Dropdown and modal timing
  */

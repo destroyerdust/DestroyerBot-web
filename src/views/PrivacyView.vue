@@ -82,6 +82,15 @@
         times of their latest stream. The bot posts these in the server when the stream starts. We
         do not store who follows a streamer there or who watches.
       </li>
+      <li>
+        <strong>Tickets.</strong> If you open a ticket, we store its subject, its type, your user ID
+        and your name. We also store who claimed, closed or reopened it, who was added or removed,
+        and the reason for closing. The details you write and the messages stay in Discord. Staff of
+        that server can read them there and on this website, which loads them from Discord and does
+        not save them. If the server saves transcripts, the bot posts a file with all messages,
+        their authors and links to attachments in a channel that the server's managers pick. When
+        staff answer on this website, we count their replies with their user ID for a few minutes.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -119,6 +128,10 @@
         live alert settings are deleted 30 days after the bot leaves. The record of each alert is
         deleted 7 days after the stream ends.
       </li>
+      <li>
+        What we store about a ticket is deleted 90 days after it closes, or 30 days after the bot
+        leaves the server.
+      </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>
         Server settings stay after the bot leaves, so they are still there if it is added again.
@@ -126,8 +139,8 @@
       </li>
       <li>Technical logs have no fixed deletion date.</li>
       <li>
-        Messages in a log channel are stored by Discord. The server's managers decide how long they
-        stay.
+        Messages in a log channel, tickets and ticket transcripts are stored by Discord. The
+        server's managers decide how long they stay.
       </li>
     </ul>
 

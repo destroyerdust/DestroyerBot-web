@@ -370,6 +370,54 @@ export const COMMAND_DOCUMENTATION = [
     permissions: 'Manage Server permission',
   },
 
+  // Management: Tickets
+  {
+    name: 'ticket',
+    category: 'management',
+    subcategory: 'Tickets',
+    description: 'Work on private tickets between members and staff',
+    parameters: [
+      { name: 'close', description: 'Close this ticket and save its transcript' },
+      { name: 'claim', description: 'Show that you are handling this ticket' },
+      { name: 'unclaim', description: 'Leave this ticket to other staff' },
+      { name: 'reopen', description: 'Open a closed ticket again' },
+      { name: 'add', description: 'Let someone else see and write in this ticket' },
+      { name: 'remove', description: 'Take someone out of this ticket' },
+      { name: 'list', description: 'List the tickets that you can answer' },
+    ],
+    examples: ['/ticket close Solved', '/ticket add @username', '/ticket list closed'],
+    permissions: 'Manage Server permission or a staff role. Members can close their own',
+  },
+  {
+    name: 'ticket-settings',
+    category: 'management',
+    subcategory: 'Tickets',
+    description: 'Choose ticket types, who answers them and where members open them',
+    parameters: [
+      { name: 'status', description: 'Show every setting and any problem' },
+      { name: 'type-add', description: 'Add a ticket type with a staff role. Up to 10 per server' },
+      { name: 'type-edit', description: "Change a type's name, description or emoji" },
+      { name: 'type-remove', description: 'Remove a type. Its open tickets stay open' },
+      { name: 'staff-role', description: 'Add or remove a role that answers a type' },
+      { name: 'panel', description: 'Post or move the message that members click' },
+      {
+        name: 'transcripts',
+        description: 'Set the channel for transcripts, or leave it empty to save none',
+      },
+      { name: 'limit', description: 'Set how many open tickets a member can have, from 1 to 5' },
+      {
+        name: 'auto-close',
+        description: 'Close tickets after 1 to 30 days without a message. 0 turns it off',
+      },
+    ],
+    examples: [
+      '/ticket-settings type-add Support @Helpers',
+      '/ticket-settings transcripts #staff-log',
+      '/ticket-settings panel #support',
+    ],
+    permissions: 'Manage Server permission',
+  },
+
   // Management: Command access
   {
     name: 'permission',

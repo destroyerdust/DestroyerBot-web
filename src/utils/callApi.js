@@ -24,7 +24,7 @@ export const callApi = async (path, body) => {
   }
   if (response?.ok && data) return data
   // These explain what to do. Other errors are not meant for users
-  const explained = [400, 404, 409, 502, 503].includes(response?.status)
+  const explained = [400, 404, 409, 429, 502, 503].includes(response?.status)
   const error = new Error((explained && data?.error) || 'Something went wrong. Try again later.')
   throw Object.assign(error, { status: response?.status })
 }

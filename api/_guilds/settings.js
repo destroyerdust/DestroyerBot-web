@@ -9,6 +9,8 @@ import { checkBirthday } from '../_lib/birthday.js';
 import { checkGiveaway } from '../_lib/giveaway.js';
 import { checkLeveling } from '../_lib/leveling.js';
 import { checkLive } from '../_lib/live.js';
+import { checkTickets } from '../_lib/tickets.js';
+import { updatePanel } from './ticketPanel.js';
 
 // Each one gets the changes and the stored settings of its section, and who asks. It returns the
 // changes to save, or throws a UserError
@@ -18,6 +20,7 @@ const CHECKS = {
   birthday: checkBirthday,
   giveaway: checkGiveaway,
   live: checkLive,
+  tickets: checkTickets,
 };
 
 /**
@@ -64,6 +67,16 @@ const CHECKS = {
  *   - onEnd: 'edit'|'delete'
  *   - streamers: { platform: 'twitch'|'kick'|'youtube', name: string, channelId, message, roleId }[] -
  *     Up to 25. name is a name or link. null in the last three uses the setting above
+ * - tickets: object, only the fields that changed
+ *   - types: { id?: string, name: string, description, emoji, staffRoleIds: string[] }[] - Up to 10,
+ *     with up to 10 staff roles each. A new type has no id
+ *   - savedTypes: the types that the page loaded. Needed with types
+ *   - panelChannelId: string|null - Where members open tickets. Needs a type
+ *   - panelTitle: string - Up to 100 characters
+ *   - panelDescription: string - Up to 2000 characters
+ *   - transcriptChannelId: string|null
+ *   - maxOpenPerMember: number - 1 to 5
+ *   - autoCloseDays: number - 0 to 30, where 0 turns it off
  * - filterProfanity: boolean
  * - antiSpam: boolean
  * - linkFilter: boolean
@@ -72,8 +85,9 @@ const CHECKS = {
  *
  * Response: { success: true, settings }, with every setting of the guild
  *
- * Error Responses: 400 an autorole, leveling, birthday, giveaway or live alert setting is not
- * allowed, 502 Discord could not confirm newly added roles
+ * Error Responses: 400 an autorole, leveling, birthday, giveaway, live alert or ticket setting is
+ * not allowed, 409 someone else changed the ticket types, 502 Discord could not confirm newly added
+ * roles
  */
 export async function saveSettings(req, access) {
   const { guildId } = access;
@@ -86,5 +100,7 @@ export async function saveSettings(req, access) {
     changes[section] = await check(changes[section], stored[section], access);
   }
 
-  return { success: true, settings: await saveGuildSettings(guildId, changes) };
+  const settings = await saveGuildSettings(guildId, changes);
+  await updatePanel(settings, changes.tickets);
+  return { success: true, settings };
 }

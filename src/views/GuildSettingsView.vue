@@ -373,6 +373,17 @@
           :channel-warning="channelWarning"
         />
 
+        <TicketSettings
+          ref="ticketSettings"
+          v-model="settings.tickets"
+          :guild-id="guildId"
+          :roles="roles"
+          :role-warning="roleWarning"
+          :channels="channels"
+          :channel-warning="channelWarning"
+          :unsaved="hasUnsavedTickets"
+        />
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -504,6 +515,7 @@ import LiveSettings from '@/components/ui/LiveSettings.vue'
 import GiveawaySettings from '@/components/ui/GiveawaySettings.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
+import TicketSettings from '@/components/ui/TicketSettings.vue'
 
 const route = useRoute()
 
@@ -551,6 +563,7 @@ const loggingOut = ref(false)
  * @property {Object} birthday - Birthday posts and role. models/GuildSettings.js describes each field
  * @property {Object} giveaway - Who runs giveaways and how winners hear. models/GuildSettings.js describes each field
  * @property {Object} live - Alerts for streamers that go live. models/GuildSettings.js describes each field
+ * @property {Object} tickets - How members open tickets and who answers. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -617,6 +630,15 @@ const settings = ref({
     onEnd: 'edit',
     streamers: [],
   },
+  tickets: {
+    types: [],
+    panelChannelId: null,
+    panelTitle: '',
+    panelDescription: '',
+    transcriptChannelId: null,
+    maxOpenPerMember: 1,
+    autoCloseDays: 7,
+  },
 })
 
 // Browsers name some timezones differently, so the stored name can be missing from their list
@@ -635,11 +657,17 @@ const applySettings = loaded => {
 
 const roleMenus = ref(null)
 const giveaways = ref(null)
+const ticketSettings = ref(null)
 const liveSettings = ref(null)
 
 const hasUnsavedChanges = () =>
   Boolean(roleMenus.value?.isDirty || giveaways.value?.isDirty) ||
   (savedSettings !== null && Object.keys(changedFields(savedSettings, settings.value)).length > 0)
+
+// savedSettings is not reactive, but it only changes together with settings
+const hasUnsavedTickets = computed(
+  () => Object.keys(changedFields(savedSettings.tickets, settings.value.tickets)).length > 0
+)
 
 onBeforeRouteLeave(() => !hasUnsavedChanges() || confirm('Discard your unsaved changes?'))
 
@@ -733,6 +761,9 @@ const saveSettings = async () => {
   const birthday = changedFields(savedSettings.birthday, settings.value.birthday)
   const giveaway = changedFields(savedSettings.giveaway, settings.value.giveaway)
   const live = changedFields(savedSettings.live, settings.value.live)
+  const tickets = changedFields(savedSettings.tickets, settings.value.tickets)
+  // The server refuses the types if they changed in Discord after this page loaded them
+  if (tickets.types) tickets.savedTypes = savedSettings.tickets.types
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -741,17 +772,26 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway, live }),
+      body: JSON.stringify({
+        ...settings.value,
+        autorole,
+        leveling,
+        birthday,
+        giveaway,
+        live,
+        tickets,
+      }),
     })
 
     if (response.ok) {
       const data = await response.json()
       applySettings(data.settings)
       showNotification('Settings saved', 'success')
+      ticketSettings.value?.load()
       liveSettings.value?.load()
     } else {
-      // These two explain what to change. Other errors are not meant for users
-      const explained = [400, 502].includes(response.status)
+      // These explain what to change. Other errors are not meant for users
+      const explained = [400, 409, 502].includes(response.status)
       const { error: reason } = explained ? await response.json().catch(() => ({})) : {}
       showNotification(reason ?? 'Could not save settings', 'error')
     }

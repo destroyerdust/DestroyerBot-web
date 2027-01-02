@@ -242,6 +242,7 @@ import { useNotification } from '@/composables/useNotification.js'
 import { usePolling } from '@/composables/usePolling.js'
 import { NOTIFICATION_DURATION, POLL_OFFLINE_DELAY } from '@/utils/animations.js'
 import { callApi } from '@/utils/callApi.js'
+import { formatTime } from '@/utils/formatTime.js'
 import { getNextLoad } from '@/utils/giveawayPolling.js'
 import { keepFocus } from '@/utils/keepFocus.js'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -338,8 +339,6 @@ const isLocked = giveaway => busy.value || giveaway.pendingAction !== null
 const count = (number, one, many) =>
   `${number.toLocaleString('en-US')} ${number === 1 ? one : many}`
 const nameOf = ({ name }) => name ?? 'Unknown member'
-const formatTime = time =>
-  new Date(time).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
 const statusText = ({ status, pendingAction, endsAt, endedAt, winners }) => {
   if (pendingAction) return PENDING_TEXT[pendingAction]

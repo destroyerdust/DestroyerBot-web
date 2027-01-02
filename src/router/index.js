@@ -6,6 +6,7 @@ const Home = () => import('../views/HomeView.vue')
 const Dashboard = () => import('../views/DashboardView.vue')
 const GuildSettings = () => import('../views/GuildSettingsView.vue')
 const GuildLeaderboard = () => import('../views/GuildLeaderboardView.vue')
+const GuildTickets = () => import('../views/GuildTicketsView.vue')
 const Terms = () => import('../views/TermsView.vue')
 const Privacy = () => import('../views/PrivacyView.vue')
 
@@ -43,6 +44,15 @@ const routes = [
     component: GuildLeaderboard,
     meta: {
       title: 'Leaderboard - DestroyerBot',
+      requiresAuth: true,
+    },
+  },
+  {
+    path: '/guild/:id/tickets',
+    name: 'GuildTickets',
+    component: GuildTickets,
+    meta: {
+      title: 'Tickets - DestroyerBot',
       requiresAuth: true,
     },
   },

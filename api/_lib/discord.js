@@ -90,8 +90,8 @@ export async function retryWhenLimited(request) {
  * @param {string} path - Path after the API version, for example `/guilds/1`
  * @param {Object} [body] - JSON body
  * @returns {Promise<Object|null>} Discord's answer, or null when it has no content
- * @throws {Error} When Discord refuses. `code` is Discord's own error code, and `retryAfter` is how
- *   many seconds to wait when there were too many requests
+ * @throws {Error} When Discord refuses. `status` is the HTTP status, `code` Discord's own error code,
+ *   and `retryAfter` is how many seconds to wait when there were too many requests
  */
 export async function callDiscord(method, path, body) {
   logDiscordAPICall(path, method);
@@ -108,7 +108,8 @@ export async function callDiscord(method, path, body) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(`Discord answered ${response.status} for ${method} ${path}`);
-    throw Object.assign(error, { code: data.code, retryAfter: data.retry_after });
+    const { status } = response;
+    throw Object.assign(error, { status, code: data.code, retryAfter: data.retry_after });
   }
   return data;
 }
@@ -339,7 +340,8 @@ const UNKNOWN_MEMBER = 10007;
 const UNKNOWN_USER = 10013;
 const MAX_FOUND = 25;
 
-function getAvatarUrl(guildId, { user, avatar }) {
+/** Address of a member's avatar. `avatar` is the one that they picked for the server. */
+export function getAvatarUrl(guildId, { user, avatar }) {
   const path = avatar
     ? `guilds/${guildId}/users/${user.id}/avatars/${avatar}.png?size=64`
     : user.avatar && `avatars/${user.id}/${user.avatar}.png?size=64`;
@@ -347,7 +349,8 @@ function getAvatarUrl(guildId, { user, avatar }) {
   return `https://cdn.discordapp.com/${path || `embed/avatars/${(BigInt(user.id) >> 22n) % 6n}.png`}`;
 }
 
-const toMember = (guildId, member) => ({
+/** Picks what the dashboard uses from a member as Discord sends it. */
+export const toMember = (guildId, member) => ({
   userId: member.user.id,
   name: member.nick ?? member.user.global_name ?? member.user.username,
   username: member.user.username,
@@ -355,6 +358,7 @@ const toMember = (guildId, member) => ({
   isBot: Boolean(member.user.bot),
   // They have not accepted the server's rules yet
   isPending: Boolean(member.pending),
+  roleIds: member.roles,
   joinedAt: new Date(member.joined_at),
 });
 
@@ -363,7 +367,7 @@ const toMember = (guildId, member) => ({
  *
  * @param {string} guildId - Discord guild (server) ID
  * @param {string} userId - Discord user ID
- * @returns {Promise<{userId: string, name: string, username: string, avatarUrl: string, isBot: boolean, isPending: boolean, joinedAt: Date}|null>}
+ * @returns {Promise<{userId: string, name: string, username: string, avatarUrl: string, isBot: boolean, isPending: boolean, roleIds: string[], joinedAt: Date}|null>}
  *   Null when they are not in the server
  * @throws {Error} When Discord does not answer
  */

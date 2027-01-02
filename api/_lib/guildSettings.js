@@ -51,6 +51,13 @@ const EDITABLE_FIELDS = [
   'live.roleId',
   'live.onEnd',
   'live.streamers',
+  'tickets.types',
+  'tickets.panelChannelId',
+  'tickets.panelTitle',
+  'tickets.panelDescription',
+  'tickets.transcriptChannelId',
+  'tickets.maxOpenPerMember',
+  'tickets.autoCloseDays',
 ];
 
 /**
