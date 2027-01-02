@@ -13,6 +13,7 @@ import { saveSettings } from './_guilds/settings.js';
 import { changeMenu, listMenus } from './_guilds/rolemenus.js';
 import { changeMember, listMembers } from './_guilds/leaderboard.js';
 import { changeGiveaway, listGiveaways } from './_guilds/giveaways.js';
+import { listStreamers } from './_guilds/live.js';
 
 export default createGuildRouter({
   '/': { methods: { GET: listGuilds }, access: loginOnly },
@@ -31,5 +32,9 @@ export default createGuildRouter({
   '/:guildId/giveaways': {
     methods: { GET: listGiveaways, POST: changeGiveaway },
     outage: 'Giveaways are unavailable right now. Try again later.',
+  },
+  '/:guildId/live': {
+    methods: { GET: listStreamers },
+    outage: 'Live alerts are unavailable right now. Try again later.',
   },
 });

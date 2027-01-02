@@ -45,6 +45,12 @@ const EDITABLE_FIELDS = [
   'birthday.showAge',
   'giveaway.hostRoleIds',
   'giveaway.dmWinners',
+  'live.enabled',
+  'live.channelId',
+  'live.message',
+  'live.roleId',
+  'live.onEnd',
+  'live.streamers',
 ];
 
 /**

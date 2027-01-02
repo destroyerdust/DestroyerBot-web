@@ -76,6 +76,12 @@
         the winners in the server, and can send them a direct message. The number of entries is
         public, but we do not show who entered.
       </li>
+      <li>
+        <strong>Live alerts.</strong> If a server follows streamers on Twitch, Kick or YouTube, we
+        store the streamer's public name and account ID, and the title, category, preview image and
+        times of their latest stream. The bot posts these in the server when the stream starts. We
+        do not store who follows a streamer there or who watches.
+      </li>
       <li><strong>Archidekt decks.</strong> If you link decks, we store them with your user ID.</li>
       <li>
         <strong>Technical logs.</strong> To find and fix problems, the bot records events with user
@@ -108,6 +114,11 @@
       <li>
         Giveaways, their entries and their winners are deleted 30 days after the giveaway ends.
       </li>
+      <li>
+        What we store about a streamer is deleted when no server follows them any more. A server's
+        live alert settings are deleted 30 days after the bot leaves. The record of each alert is
+        deleted 7 days after the stream ends.
+      </li>
       <li>Linked decks stay until you remove them with <code>/archidekt unlink</code>.</li>
       <li>
         Server settings stay after the bot leaves, so they are still there if it is added again.
@@ -133,6 +144,15 @@
         Raider.IO, Archidekt, Blizzard, TCGdex, Pirate Weather and OpenStreetMap. When you use a
         lookup command, the bot sends them what you searched for. It does not send your Discord name
         or user ID.
+      </li>
+      <li>
+        Twitch, Kick and YouTube. The bot sends them the names or account IDs of the streamers that
+        servers follow, to see who is live. It sends nothing about servers or their members. For
+        YouTube the bot uses YouTube API Services, and the
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
+          >Google Privacy Policy</a
+        >
+        applies.
       </li>
     </ul>
 

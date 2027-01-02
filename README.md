@@ -35,7 +35,7 @@ DestroyerBot is a personal Discord bot built with Discord.js v14, featuring:
 - Bot description and technical details (Discord.js v14, Node.js)
 - Searchable command list with category filters and subcategory headings:
   - Server info: `/server-info`, `/channel-info`, `/user-info`, `/avatar-info`, `/role-info`, `/role-list`
-  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/giveaway`, `/giveaway-settings`, `/permission`, `/togglecommand`
+  - Management: `/kick`, `/setnick`, `/clean`, `/log`, `/welcome`, `/rolemenu`, `/rank`, `/leaderboard`, `/leveling`, `/xp`, `/birthday`, `/birthday-admin`, `/giveaway`, `/giveaway-settings`, `/live`, `/permission`, `/togglecommand`
   - Games: `/rio`, `/wow`, `/pokemon`, `/archidekt`, `/roll`
   - Utility: `/help`, `/ping`, `/bot-stats`, `/weather`
 - Real-time command copying with clipboard API
@@ -68,6 +68,7 @@ DestroyerBot-web/
 │   │   ├── giveaway.js            # Giveaway and giveaway settings checks
 │   │   ├── leveling.js            # Leveling checks
 │   │   ├── levels.js              # Level totals and XP change rules
+│   │   ├── live.js                # Live alert settings checks
 │   │   ├── memberLevels.js        # Reads and changes member XP
 │   │   ├── roleMenu.js            # Role menu checks and Discord posts
 │   │   └── userError.js           # Errors that are shown to the user
@@ -83,6 +84,7 @@ DestroyerBot-web/
 │   │   ├── channels.js            # Get guild channels
 │   │   ├── giveaways.js           # List giveaways and ask the bot to change them
 │   │   ├── leaderboard.js         # List and find members, change their XP
+│   │   ├── live.js                # List streamers and whether they are live
 │   │   ├── roles.js               # Get guild roles
 │   │   ├── rolemenus.js           # List, save, post and delete role menus
 │   │   └── settings.js            # Save guild settings
@@ -108,6 +110,7 @@ DestroyerBot-web/
 │   │       ├── RewardSelector.vue # Level and role list for leveling rewards
 │   │       ├── RoleMenus.vue      # Role menu list and editor
 │   │       ├── Giveaways.vue      # Giveaway list and form
+│   │       ├── LiveStreamers.vue  # Followed streamers list and form
 │   │       ├── GuildHeader.vue    # Server name and tabs
 │   │       ├── MemberXpForm.vue   # Form to change XP or levels
 │   │       ├── SettingCard.vue    # Settings card container
@@ -132,7 +135,8 @@ DestroyerBot-web/
 │   │   ├── animations.js          # Centralized animation timing constants
 │   │   ├── birthdayPreview.js     # Sample birthday post
 │   │   ├── callApi.js             # Calls the dashboard endpoints
-│   │   └── changedFields.js       # Settings that changed since the page loaded
+│   │   ├── changedFields.js       # Settings that changed since the page loaded
+│   │   └── streamerNames.js       # Reads the name or link of a streamer
 │   │
 │   ├── data/                      # Static data and configurations
 │   │   ├── commands.js            # Bot command showcase data

@@ -73,6 +73,16 @@ export async function getGuildRoles(token, guildId) {
   };
 }
 
+/** Lists the roles of a server, or throws a UserError when Discord does not answer. */
+export async function loadRolesToCheck(token, guildId) {
+  try {
+    return (await getGuildRoles(token, guildId)).roles;
+  } catch (error) {
+    console.error('Error checking new roles:', error);
+    throw new UserError('Could not check the new roles with Discord. Try again later.', 502);
+  }
+}
+
 /**
  * Checks roles that the bot will give out, before they are saved.
  *
@@ -83,14 +93,7 @@ export async function getGuildRoles(token, guildId) {
  */
 export async function checkAddedRoles(token, guildId, added) {
   if (added.length === 0) return;
-
-  let roles;
-  try {
-    ({ roles } = await getGuildRoles(token, guildId));
-  } catch (error) {
-    console.error('Error checking new roles:', error);
-    throw new UserError('Could not check the new roles with Discord. Try again later.', 502);
-  }
+  const roles = await loadRolesToCheck(token, guildId);
   const addedRoles = added.map(id => roles.find(role => role.id === id));
   if (addedRoles.some(role => !role?.botCanGive)) {
     throw new UserError("I can't give out that role. Move my role above it, or pick another.");

@@ -333,6 +333,43 @@ export const COMMAND_DOCUMENTATION = [
     permissions: 'Manage Server permission',
   },
 
+  // Management: Live alerts
+  {
+    name: 'live',
+    category: 'management',
+    subcategory: 'Live alerts',
+    description: 'Post in a channel when a streamer goes live on Twitch, Kick or YouTube',
+    parameters: [
+      {
+        name: 'add',
+        description:
+          'Follow a streamer by name or link, with their own channel, message or role if you like. Up to 25 per server',
+      },
+      { name: 'edit', description: "Change a streamer's channel, message or role" },
+      { name: 'remove', description: 'Stop following a streamer' },
+      { name: 'list', description: 'List the streamers and who is live now' },
+      { name: 'toggle', description: 'Turn all alerts on or off' },
+      { name: 'channel', description: 'Set the channel for alerts' },
+      {
+        name: 'message',
+        description: 'Set the text. Fills in {streamer}, {title}, {game}, {platform} and {url}',
+      },
+      { name: 'role', description: 'Set the role to ping, or leave it empty to ping nobody' },
+      {
+        name: 'on-end',
+        description: 'Change or delete the alert when the stream ends',
+      },
+      { name: 'status', description: 'Show every setting and any problem' },
+      { name: 'test', description: 'Send a sample alert that pings nobody' },
+    ],
+    examples: [
+      '/live add Twitch SomeStreamer',
+      '/live channel #streams',
+      '/live message {streamer} is playing {game}!',
+    ],
+    permissions: 'Manage Server permission',
+  },
+
   // Management: Command access
   {
     name: 'permission',

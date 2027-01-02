@@ -145,6 +145,13 @@ export const COMMAND_LIST = [
   },
   {
     category: 'moderation',
+    command: '/live add <platform> <name>',
+    description:
+      'Post in a channel when a streamer goes live on Twitch, Kick or YouTube. Requires Manage Server permission.',
+    example: '/live add Twitch SomeStreamer',
+  },
+  {
+    category: 'moderation',
     command: '/setcommandrole <command> <role>',
     description:
       'Assign a role to a command for permission control. Requires Manage Server permission. Part of the role-based permission system.',

@@ -1,6 +1,6 @@
 <template>
   <LegalPage title="Terms of service">
-    <p>Effective <time datetime="2026-12-31">December 31, 2026</time></p>
+    <p>Effective <time datetime="2027-01-01">January 1, 2027</time></p>
 
     <p>
       These terms cover the DestroyerBot Discord bot and this website, including the dashboard.
@@ -55,6 +55,13 @@
       Some commands send what you type to other services to get an answer. Examples are Raider.IO,
       Archidekt, Blizzard, TCGdex, Pirate Weather and OpenStreetMap. We do not control those
       services or check that their answers are correct. Their own terms apply to them.
+    </p>
+    <p>
+      Live alerts get their information from Twitch, Kick and YouTube. The service uses YouTube API
+      Services for this, so by using it you also agree to the
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer"
+        >YouTube Terms of Service</a
+      >.
     </p>
 
     <h2>Source code</h2>

@@ -363,6 +363,16 @@
 
         <GiveawaySettings v-model="settings.giveaway" :roles="roles" :role-warning="roleWarning" />
 
+        <LiveSettings
+          ref="liveSettings"
+          v-model="settings.live"
+          :guild-id="guildId"
+          :roles="roles"
+          :role-warning="roleWarning"
+          :channels="channels"
+          :channel-warning="channelWarning"
+        />
+
         <!-- The bot ignores these, so they show as off whatever is stored -->
         <SettingCard coming-soon title="Auto-moderation" description="What to filter out of chat">
           <div class="flex items-center justify-between gap-4">
@@ -490,6 +500,7 @@ import ChannelSelector from '@/components/ui/ChannelSelector.vue'
 import RoleSelector from '@/components/ui/RoleSelector.vue'
 import RewardSelector from '@/components/ui/RewardSelector.vue'
 import Giveaways from '@/components/ui/Giveaways.vue'
+import LiveSettings from '@/components/ui/LiveSettings.vue'
 import GiveawaySettings from '@/components/ui/GiveawaySettings.vue'
 import RoleMenus from '@/components/ui/RoleMenus.vue'
 import SettingCard from '@/components/ui/SettingCard.vue'
@@ -539,6 +550,7 @@ const loggingOut = ref(false)
  * @property {Object} leveling - XP, levels and reward roles. models/GuildSettings.js describes each field
  * @property {Object} birthday - Birthday posts and role. models/GuildSettings.js describes each field
  * @property {Object} giveaway - Who runs giveaways and how winners hear. models/GuildSettings.js describes each field
+ * @property {Object} live - Alerts for streamers that go live. models/GuildSettings.js describes each field
  */
 
 // Guild settings state
@@ -597,6 +609,14 @@ const settings = ref({
     hostRoleIds: [],
     dmWinners: false,
   },
+  live: {
+    enabled: false,
+    channelId: null,
+    message: '',
+    roleId: null,
+    onEnd: 'edit',
+    streamers: [],
+  },
 })
 
 // Browsers name some timezones differently, so the stored name can be missing from their list
@@ -615,6 +635,7 @@ const applySettings = loaded => {
 
 const roleMenus = ref(null)
 const giveaways = ref(null)
+const liveSettings = ref(null)
 
 const hasUnsavedChanges = () =>
   Boolean(roleMenus.value?.isDirty || giveaways.value?.isDirty) ||
@@ -711,6 +732,7 @@ const saveSettings = async () => {
   const leveling = changedFields(savedSettings.leveling, settings.value.leveling)
   const birthday = changedFields(savedSettings.birthday, settings.value.birthday)
   const giveaway = changedFields(savedSettings.giveaway, settings.value.giveaway)
+  const live = changedFields(savedSettings.live, settings.value.live)
 
   try {
     const response = await fetch(`/api/guilds/${guildId}/settings`, {
@@ -719,13 +741,14 @@ const saveSettings = async () => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway }),
+      body: JSON.stringify({ ...settings.value, autorole, leveling, birthday, giveaway, live }),
     })
 
     if (response.ok) {
       const data = await response.json()
       applySettings(data.settings)
       showNotification('Settings saved', 'success')
+      liveSettings.value?.load()
     } else {
       // These two explain what to change. Other errors are not meant for users
       const explained = [400, 502].includes(response.status)
